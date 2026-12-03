@@ -1,0 +1,64 @@
+﻿<resources>
+    <string name="app_name">Fitness App</string>
+
+    <!-- Auth â€” shared -->
+    <string name="field_name">Name</string>
+    <string name="field_email">Email</string>
+    <string name="field_password">Password</string>
+    <string name="field_confirm_password">Confirm password</string>
+    <string name="placeholder_name">Your name</string>
+    <string name="placeholder_email">maya.lin@kinetic.run</string>
+    <string name="placeholder_password_login">Enter your password</string>
+    <string name="placeholder_password_register">Minimum 8 characters</string>
+    <string name="placeholder_confirm_password">Re-enter your password</string>
+    <string name="auth_or">Or</string>
+    <string name="auth_continue_with_google">Continue with Google</string>
+    <string name="auth_google_not_configured">Google sign-in is not set up on this build yet.</string>
+    <string name="auth_google_cancelled">Google sign-in was cancelled.</string>
+    <string name="cd_toggle_password">Toggle password visibility</string>
+    <string name="cd_toggle_confirm_password">Toggle confirm password visibility</string>
+
+    <!-- Login -->
+    <string name="login_badge">Streak on</string>
+    <string name="login_headline">Back in\nthe game.</string>
+    <string name="login_subtitle">Your sneakers are waiting. Jump right back in.</string>
+    <string name="login_forgot_password">Forgot password?</string>
+    <string name="login_submit">Sign in</string>
+    <string name="login_footer_prompt">New to KINETIC?</string>
+    <string name="login_footer_action">Create account</string>
+
+    <!-- Register -->
+    <string name="register_badge">Day 01</string>
+    <string name="register_headline">Lace up.\nLet\'s go.</string>
+    <string name="register_subtitle">Zero excuses. Log runs, crush PRs, and brag a little.</string>
+    <string name="register_submit">Create account</string>
+    <string name="register_footer_prompt">Already in the crew?</string>
+    <string name="register_footer_action">Sign in</string>
+
+    <!-- Validation / errors -->
+    <string name="error_field_required">This field is required.</string>
+    <string name="error_name_too_long">Name can\'t be longer than 255 characters.</string>
+    <string name="error_email_invalid">Enter a valid email address.</string>
+    <string name="error_password_too_short">Password must be at least 8 characters.</string>
+    <string name="error_password_mixed_case">Use at least one uppercase and one lowercase letter.</string>
+    <string name="error_password_number">Include at least one number.</string>
+    <string name="error_passwords_do_not_match">Passwords don\'t match.</string>
+    <string name="error_network">Can\'t reach the server. Check your connection and try again.</string>
+    <string name="error_email_not_verified">Your email address is not verified. Check your inbox or request a new link.</string>
+    <string name="error_fix_fields">Please fix the highlighted fields.</string>
+    <string name="error_session_expired">Your session expired. Please sign in again.</string>
+    <string name="splash_network_error">Couldn’t reach the server. Check your connection and try again.</string>
+    <string name="retry">Retry</string>
+    <string name="error_unexpected">Something went wrong. Please try again.</string>
+
+    <!-- Home -->
+    <string name="home_brand">KINETIC</string>
+    <string name="home_welcome_uppercase">WELCOME,</string>
+    <string name="home_welcome_subtitle">Laced up and ready to move.</string>
+    <string name="home_default_name">Athlete</string>
+    <string name="home_avatar_content_description">User avatar</string>
+    <string name="home_no_email">No email available</string>
+    <string name="home_log_action">Log</string>
+</resources>
+
+

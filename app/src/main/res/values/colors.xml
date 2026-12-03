@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Window background painted before Compose draws its first frame.
+      Overridden in values-night/colors.xml with the dark KINETIC tone.
+      Keep in sync with KineticLightBackground / KineticDarkBackground in ui/theme/Color.kt.
+    -->
+    <color name="kinetic_window_background">#FFFFF8F7</color>
+</resources>

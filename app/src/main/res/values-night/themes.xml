@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Night variant: dark parent so system dialogs and text defaults stay legible. -->
+    <style name="Theme.FitnessApp" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kinetic_window_background</item>
+    </style>
+</resources>

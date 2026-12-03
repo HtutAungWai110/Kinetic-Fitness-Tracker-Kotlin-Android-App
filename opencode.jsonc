@@ -1,0 +1,18 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Tools from the Laravel backend at D:/Projects/fitness-app-laravel.
+  "mcp": {
+    "servers": {
+      "laravel": {
+        "type": "local",
+        "command": ["php", "artisan", "mcp:serve"],
+        "cwd": "D:/Projects/fitness-app-laravel",
+        "protocol": "legacy",
+        "timeout": {
+          "startup": 45000,
+          "catalog": 30000
+        }
+      }
+    }
+  }
+}

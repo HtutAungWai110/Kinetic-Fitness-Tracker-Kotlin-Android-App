@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds talk to a local Laravel dev server over plain HTTP. Cleartext is
+  allowed in debug only; the release build has no override, so platform defaults
+  (HTTPS) apply.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

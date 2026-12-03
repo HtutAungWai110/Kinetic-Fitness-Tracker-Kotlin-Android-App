@@ -1,0 +1,309 @@
+# Design system — KINETIC
+
+The visual identity for this app comes from a **Stitch** project. Stitch is a
+design tool by Google; its MCP server (registered in `opencode.jsonc`) is how an
+agent reads the design system and screens. Nothing here was invented: every
+value below is copied from the design-system manifest, and the mapping into
+Compose is recorded so the report can explain it.
+
+| Item | Value |
+|---|---|
+| Stitch project | `projects/1908550669535110852` — "Android Fitness Tracker App" |
+| Project type | `DESIGN_V2`, owner access, created 2026-12-02 |
+| Design system | **KINETIC — Design System** (manifest version 1) |
+| Design-system canvas | `node_5745657939341193238` (960×1440) |
+| Login screen | `projects/1908550669535110852/screens/node_17536615744754889215` (390×884) |
+| Register screen | `projects/1908550669535110852/screens/node_15287824797871005998` (390×884) |
+| Fonts | Sofia Sans Condensed, Afacad Flux, Source Code Pro (SIL OFL 1.1) |
+| Implemented in | `app/src/main/java/com/example/fitnessapp/ui/theme/` |
+
+Positioning, in the design system's own words:
+
+> KINETIC is an Android native fitness tracker built around high-impact,
+> poster-scale typography and unapologetic athletic clarity. […] oversized
+> condensed display type, crisp high-contrast bands, and tactile Material
+> Expressive surfaces […] The tone is that of a direct, focused coach.
+
+**Status:** the tokens are implemented as the app theme. The Login and Register
+screens exist only as Stitch designs (390×884 HTML); no app screen has been built
+from them yet. See [Not done yet](#not-done-yet).
+
+---
+
+## 1. Colour
+
+Stitch stores each colour token as `value` (the dark-mode colour), `foreground`
+(the on-colour for dark mode) and `tones[0]` / `tones[1]` (light / dark). Compose
+needs a colour per role per theme, so every token became two `Color` constants in
+`ui/theme/Color.kt`:
+
+```kotlin
+// light                          dark
+val KineticLightBackground = Color(0xFFFFF8F7)
+val KineticDarkBackground  = Color(0xFF1E100E)
+```
+
+`(derived)` means Stitch defines no value for that side of the pair, so the
+Material 3 equivalent was derived from the token's own tone ramp (not invented
+from scratch). See [§5](#5-where-the-tokens-do-not-cover-material).
+
+### Surface and neutral roles
+
+| Stitch token | Light | Dark | Compose role |
+|---|---|---|---|
+| `background` | `#FFF8F7` | `#1E100E` | `background` |
+| onBackground | `#271816` (derived) | `#F9DCD8` | `onBackground` |
+| `surface` | `#FFE9E6` | `#2C1C1A` | `surface` |
+| `surface` on-colour | `#5B403D` | `#E4BEB9` | `onSurface` |
+| `surface-variant` | `#FFDAD6` | `#5B403D` | `surfaceVariant` |
+| `surface-variant` on-colour | `#5B403D` (derived) | `#E4BEB9` | `onSurfaceVariant` |
+| `surface-container-lowest` | `#FFFFFF` | `#180A09` | `surfaceContainerLowest` |
+| `surface-container-low` | `#FFF0EE` | `#271816` | `surfaceContainerLow` |
+| `surface-container` | `#FFE9E6` | `#2C1C1A` | `surfaceContainer` |
+| `surface-container-high` | `#FFE2DE` | `#372624` | `surfaceContainerHigh` |
+| `surface-container-highest` | `#F9DCD8` | `#43302E` | `surfaceContainerHighest` |
+| `surface-bright` | `#FFF8F7` | `#473532` | `surfaceBright` |
+| `surface-dim` | `#F1D3D0` | `#1E100E` | `surfaceDim` |
+| `outline` | `#8F6F6C` | `#AB8985` | `outline` |
+| `outline-variant` | `#E4BEB9` | `#5B403D` | `outlineVariant` |
+| `inverse-surface` | `#3E2C2A` | `#F9DCD8` | `inverseSurface` |
+| inverse-surface on-colour | `#F9DCD8` (derived) | `#3E2C2A` | `inverseOnSurface` |
+| `scrim` | `#000000` | `#000000` | `scrim` |
+
+### Brand and state roles
+
+| Stitch token | Light | Dark | Compose role |
+|---|---|---|---|
+| `primary` | `#93000B` | `#FFB4AB` | `primary` |
+| primary on-colour | `#FFFFFF` (derived) | `#690005` | `onPrimary` |
+| `primary-container` | `#FFDAD6` (derived) | `#B91C1C` | `primaryContainer` |
+| primary-container on-colour | `#690005` (derived) | `#FFCDC7` | `onPrimaryContainer` |
+| `inverse-primary` | `#FFB4AB` | `#B91C1C` | `inversePrimary` |
+| `secondary` | `#9F3F37` | `#FFB4AB` | `secondary` |
+| secondary on-colour | `#FFFFFF` (derived) | `#61110F` | `onSecondary` |
+| `secondary-container` | `#FF897D` | `#802822` | `secondaryContainer` |
+| secondary-container on-colour | `#61110F` (derived) | `#FF9A8E` | `onSecondaryContainer` |
+| `tertiary` | `#93000B` | `#FFB4AB` | `tertiary` |
+| tertiary on-colour | `#FFFFFF` (derived) | `#690005` | `onTertiary` |
+| `tertiary-container` | `#FFDAD6` (derived) | `#BF0715` | `tertiaryContainer` |
+| tertiary-container on-colour | `#690005` (derived) | `#FFCDC7` | `onTertiaryContainer` |
+| `error` | `#BA1A1A` | `#FFB4AB` | `error` |
+| error on-colour | `#FFFFFF` (derived) | `#690005` | `onError` |
+| `error-container` | `#FFDAD6` | `#93000A` | `errorContainer` |
+| error-container on-colour | `#93000A` (derived) | `#FFDAD6` | `onErrorContainer` |
+
+### Accent
+
+`accent` = `#DC2626` is a single non-adaptive token (no tones). It is exposed as
+`KineticAccent` and used deliberately *outside* the Material roles — streak
+badges, PR markers, the "live" dot. Callers should not paint large surfaces with
+it, because it has no guaranteed on-colour.
+
+### Deliberate choices
+
+- **Dynamic colour is off by default** (`FitnessAppTheme(dynamicColour = false)`).
+  On Android 12+ wallpaper colours would replace the KINETIC palette, which is
+  product identity, not a user preference. The parameter is kept so previews can
+  exercise the dynamic path.
+- **`surface` and `background` differ in light mode** (`#FFE9E6` vs `#FFF8F7`).
+  The manifest is internally inconsistent here: `tokens.surface.light` gives
+  `background #FFF8F7`, `surface #FFE9E6`, while `tokens.colors[surface].tones[0]`
+  is `#FFF8F7`. The standalone `tokens.surface` group is the more specific
+  statement of intent (a tinted card surface on a near-white page), so it wins.
+  Result: cards and app bars read as `#FFE9E6` on a `#FFF8F7` page.
+- **`scrim` and `shadow` are `#000000`** in both themes; `surfaceTint` is set to
+  each theme's `primary`, matching Material 3 behaviour.
+
+---
+
+## 2. Typography
+
+Three Google Fonts variable fonts, bundled as resources (not fetched at runtime)
+in `app/src/main/res/font/`:
+
+| Family | File | Axes | Used for |
+|---|---|---|---|
+| Sofia Sans Condensed | `sofia_sans_condensed.ttf` | `wght` | Display, headline |
+| Afacad Flux | `afacad_flux.ttf` | `slnt`, `wght` | Title, body, label |
+| Source Code Pro | `source_code_pro.ttf` | `wght` | Mono numerals (metrics, timers, streaks) |
+
+Licences are in `docs/fonts/` (`OFL-SofiaSansCondensed.txt`,
+`OFL-AfacadFlux.txt`, `OFL-SourceCodePro.txt`). Resource names must stay
+lowercase with underscores.
+
+`Type.kt` builds each family with one `Font` entry per weight needed:
+
+```kotlin
+@OptIn(ExperimentalTextApi::class)
+private fun kineticFont(resource: Int, weight: Int) = Font(
+    resId = resource,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+)
+```
+
+`FontVariation.Settings` is still an experimental text API, hence the opt-in —
+the opt-in is scoped to this one helper, not the file. Variation settings take
+effect on API 26+; on API 24–25 the font renders its default instance with
+synthetic weight, which is acceptable for the assignment demo device.
+
+### Type scale
+
+Twelve tokens, mapped onto Material 3 slots:
+
+| Token | Size / line | Weight | Tracking | Family | Material slot |
+|---|---|---|---|---|---|
+| Display LG | 52 / 54 | 800 | −1.0 | Sofia Sans Condensed | `displayLarge` |
+| Display MD | 40 / 42 | 800 | −0.5 | Sofia Sans Condensed | `displayMedium` |
+| Headline LG | 32 / 34 | 700 | −0.25 | Sofia Sans Condensed | `headlineLarge` |
+| Headline MD | 24 / 28 | 700 | 0 | Sofia Sans Condensed | `headlineMedium` |
+| Title LG | 20 / 26 | 600 | 0 | Afacad Flux | `titleLarge` |
+| Title MD | 16 / 22 | 600 | +0.15 | Afacad Flux | `titleMedium` |
+| Body LG | 16 / 24 | 400 | 0 | Afacad Flux | `bodyLarge` |
+| Body MD | 14 / 20 | 400 | +0.15 | Afacad Flux | `bodyMedium` |
+| Label LG | 14 / 20 | 600 | +0.25 | Afacad Flux | `labelLarge` |
+| Label MD | 12 / 16 | 600 | +0.4 | Afacad Flux | `labelMedium` |
+| Label SM | 11 / 14 | 500 | +0.5 | Afacad Flux | `labelSmall` |
+| Mono MD | 13 / 18 | 500 | 0 | Source Code Pro | `KineticTypography.monoMedium` |
+
+Sizes in `sp`, tracking in `sp`.
+
+Three Material slots have no KINETIC token and were derived so no caller falls
+back to Roboto:
+
+| Slot | Derived value | Reason |
+|---|---|---|
+| `displaySmall` | 32 / 34, 700, −0.25 | Same as Headline LG — Material needs a third display step |
+| `headlineSmall` | 20 / 26, 700, 0 | Sits between Headline MD and Title LG |
+| `titleSmall` | 14 / 20, 600, +0.25 | Same as Label LG |
+| `bodySmall` | 12 / 16, 400, +0.4 | Body MD at label scale |
+
+`monoMedium` is not part of `Typography`; apply it explicitly:
+
+```kotlin
+Text(text = "5.42 km", style = KineticTypography.monoMedium)
+```
+
+---
+
+## 3. Shape
+
+`tokens.radius` mapped into `KineticShapes` (`ui/theme/Theme.kt`):
+
+| Token | Value | Shape slot |
+|---|---|---|
+| `sm` | 8dp | `extraSmall` |
+| `DEFAULT` | 12dp | `small` |
+| `md` | 16dp | `medium` |
+| `lg` | 20dp | `large` |
+| `xl` | 24dp | `extraLarge` |
+| `full` | 9999dp | no slot — use `CircleShape` |
+
+```kotlin
+private val KineticShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp),
+)
+```
+
+---
+
+## 4. Spacing
+
+`tokens.spacing` is a 4dp rhythm, exposed as `KineticSpacing`
+(`ui/theme/Spacing.kt`) so screens do not scatter magic numbers:
+
+| Token | Value | `KineticSpacing` |
+|---|---|---|
+| `gutter-xs` | 4dp | `xs` |
+| `gutter-sm` | 8dp | `sm` |
+| `gutter-md` | 16dp | `md` |
+| `gutter-lg`, `page-margin` | 24dp | `lg` |
+| `gutter-xl` | 32dp | `xl` |
+| `section` | 40dp | `section` |
+
+`page-margin` and `gutter-lg` are both 24dp, so one constant serves both.
+
+---
+
+## 5. Where the tokens do not cover Material
+
+Material 3 requires ~30 colour roles; KINETIC names 25. Three kinds of gap were
+closed, and each is marked `// derived` in `Color.kt`:
+
+1. **On-colours with no light tone.** Tokens like `primary`, `secondary`,
+   `tertiary` and `error` give only a dark `foreground`. Their light on-colour is
+   `#FFFFFF` where the light tone is dark enough for white text
+   (`#93000B`, `#9F3F37`, `#BA1A1A`).
+2. **Containers with no tones.** `primary-container` and `tertiary-container`
+   supply a dark value (`#B91C1C`, `#BF0715`) and a dark on-colour only. The
+   light container reuses `#FFDAD6` — the same tint Stitch uses for
+   `error-container` and `surface-variant`, which keeps the light palette
+   coherent — with `#690005` as its on-colour, matching `onPrimaryContainer`.
+3. **Missing neutral pairs.** `onBackground` (light) comes from
+   `tokens.surface.light.foreground` = `#271816`; `onSurfaceVariant` (light)
+   reuses `onSurface` `#5B403D`, since Stitch gives that role only a dark
+   `foreground` (`#E4BEB9`); `inverseOnSurface` is the inverse of
+   `inverseSurface`.
+
+Contrast: body text pairs (`#271816` / `#5B403D` on `#FFF8F7` / `#FFE9E6`, and
+`#F9DCD8` / `#E4BEB9` on `#1E100E` / `#2C1C1A`) exceed 4.5:1. Primary-on-surface
+pairs were not independently audited for every combination — check with a
+contrast tool before shipping a new pairing, especially `KineticAccent` on
+`primaryContainer`.
+
+---
+
+## 6. Window theme
+
+`res/values/themes.xml` and `res/values-night/themes.xml` only style the window
+Compose draws into, so the first frame is not a white flash in dark mode:
+
+```xml
+<item name="android:windowBackground">@color/kinetic_window_background</item>
+```
+
+That colour is `#FFF8F7` in `values/colors.xml` and `#1E100E` in
+`values-night/colors.xml` — the two `background` tokens. All other styling comes
+from `FitnessAppTheme`; there are no XML layouts.
+
+---
+
+## 7. Re-fetching the design
+
+The Stitch MCP server is registered in `opencode.jsonc` as the `stitch` server.
+If the design changes, pull it again rather than guessing:
+
+| Goal | MCP tool |
+|---|---|
+| Project summary, screen instances | `get_project` with `name = "projects/1908550669535110852"` |
+| Screen list | `list_screens` with `projectId = "1908550669535110852"` |
+| One screen's metadata | `get_screen` with the screen resource name |
+| Design tokens | `list_design_systems` — parse `manifestJson` |
+| Screen HTML | `download_file` with the screen's `htmlCode.name` |
+| Screen screenshot | `download_file` with the screen's `screenshot.name` |
+
+`list_design_systems` returns the tokens as a JSON string: ready-to-use values
+live in `tokens.colors`, `tokens.surface`, `tokens.type`, `tokens.radius` and
+`tokens.spacing`, and `tokens.colors[*].tones[0]` / `[1]` are the light / dark
+hex values. Token group members have no stable array order — look them up by
+`id`, not by index.
+
+---
+
+## 8. Not done yet
+
+- **No screen uses the theme.** `MainActivity` still renders the template
+  greeting. Login and Register exist as Stitch HTML
+  (`download_file` → 15–17 KB each) but have no Compose implementation, no
+  ViewModel and no validation.
+- **No navigation, no data layer, no API client.** Requirement R1's UI and R2–R8
+  are still open (see `AGENTS.md` §3).
+- **No dark-mode or tablet screenshots** of the theme were taken; only the
+  compile was verified.
+- **Icons and imagery** from the designs (logo mark, illustrations) were not
+  exported. Only colours, type, shape and spacing were.
+- `KineticAccent` has no dedicated on-colour, as noted in §1.
