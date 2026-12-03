@@ -107,7 +107,13 @@ internal class RegisterViewModel(
             when (val outcome = googleLoginUseCase(idToken)) {
                 is Outcome.Success -> {
                     _uiState.update { it.copy(isSubmitting = false, password = "", confirmPassword = "") }
-                    _effects.send(RegisterEffect.NavigateToHome)
+                    _effects.send(
+                        if (outcome.value.user.profile?.isComplete == true) {
+                            RegisterEffect.NavigateToHome
+                        } else {
+                            RegisterEffect.NavigateToProfileSetup
+                        },
+                    )
                 }
 
                 is Outcome.Failure -> _uiState.update {

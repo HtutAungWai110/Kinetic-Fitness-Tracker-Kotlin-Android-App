@@ -1,5 +1,5 @@
 ﻿<resources>
-    <string name="app_name">Fitness App</string>
+    <string name="app_name">KINETIC</string>
 
     <!-- Auth â€” shared -->
     <string name="field_name">Name</string>
@@ -58,7 +58,38 @@
     <string name="home_default_name">Athlete</string>
     <string name="home_avatar_content_description">User avatar</string>
     <string name="home_no_email">No email available</string>
-    <string name="home_log_action">Log</string>
+    <string name="home_notifications">Notifications</string>
+
+    <!-- Profile setup -->
+    <string name="profile_title">Complete your profile</string>
+    <string name="profile_intro">Add your date of birth, height, and weight so your stats and goals are accurate. Age is calculated automatically.</string>
+    <string name="profile_field_date_of_birth">Date of birth</string>
+    <string name="profile_placeholder_date_of_birth">Enter your date of birth</string>
+    <string name="profile_date_format_hint">Use YYYY-MM-DD</string>
+    <string name="profile_field_height">Height</string>
+    <string name="profile_placeholder_height">Enter your height</string>
+    <string name="profile_field_weight">Weight (kg)</string>
+    <string name="profile_placeholder_weight">Enter your weight</string>
+    <string name="profile_unit_label">Unit</string>
+    <string name="profile_unit_cm">cm</string>
+    <string name="profile_unit_in">in</string>
+    <string name="profile_submit">Save profile</string>
+    <string name="cd_pick_date">Pick your date of birth</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Profile validation -->
+    <string name="error_profile_date_required">Enter your date of birth.</string>
+    <string name="error_profile_date_invalid">Use a real date in YYYY-MM-DD format.</string>
+    <string name="error_profile_date_future">Date of birth can\'t be in the future.</string>
+    <string name="error_profile_date_too_old">Date of birth can\'t be more than 120 years ago.</string>
+    <string name="error_profile_height_required">Enter your height.</string>
+    <string name="error_profile_height_invalid">Enter a valid number for your height.</string>
+    <string name="error_profile_height_range_cm">Height must be between 30 and 300 cm.</string>
+    <string name="error_profile_height_range_in">Height must be between 12 and 120 in.</string>
+    <string name="error_profile_weight_required">Enter your weight.</string>
+    <string name="error_profile_weight_invalid">Enter a valid number for your weight.</string>
+    <string name="error_profile_weight_range">Weight must be between 1 and 500 kg.</string>
 </resources>
 
 

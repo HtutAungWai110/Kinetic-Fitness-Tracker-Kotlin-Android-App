@@ -12,7 +12,8 @@ The visual identity is **KINETIC**, a bold, high-contrast fitness design system 
 - Email + password **registration** and **login** against the Laravel API.
 - **Google Sign-In** using Android Credential Manager, with a legacy Google Sign-In intent fallback for devices/emulators where Credential Manager is unavailable.
 - **Persistent sessions**: the Sanctum bearer token is stored in DataStore, and the app verifies it against `GET /api/auth/user` on every launch.
-- **Splash bootstrap**: valid token → Home, missing/invalid token → Login, network failure → retry screen.
+- **Profile onboarding**: after the user check the app calls `GET /api/profile`; users with no date of birth, height, or weight are sent to a KINETIC profile form that saves through `PUT /api/profile`. The same check runs after email and Google sign-in.
+- **Splash bootstrap**: valid session and complete profile → Home, missing profile → profile setup, missing/invalid token → Login, network failure → retry screen.
 - 401 responses clear the stored token automatically.
 - Client-side validation with field-level errors and server error mapping.
 
@@ -88,6 +89,8 @@ Endpoints used by the app:
 | `POST` | `/api/auth/login` | Email + password login |
 | `POST` | `/api/auth/google` | Exchange Google ID token for a session |
 | `GET` | `/api/auth/user` | Verify the stored token and return the current user |
+| `GET` | `/api/profile` | Read date of birth, height, and weight |
+| `PUT` | `/api/profile` | Create or update the profile |
 
 The backend also exposes email verification/resend and logout endpoints that the app does not call yet.
 
@@ -183,7 +186,7 @@ Based on the assignment brief and the project's `AGENTS.md` traceability table.
 
 | # | Requirement | Status |
 |---|---|---|
-| R1 | User registration and login | Partial — auth, Google sign-in and session restore work; email verification UI, password reset and logout UX missing |
+| R1 | User registration and login | Partial — auth, Google sign-in, session restore, and profile onboarding work; email verification UI, password reset and logout UX missing |
 | R2 | Log running, cycling, weightlifting workouts | Not started |
 | R3 | Additional activity types | Not started |
 | R4 | Statistics and analytics | Not started |
@@ -191,7 +194,7 @@ Based on the assignment brief and the project's `AGENTS.md` traceability table.
 | R6 | Offline logging and sync | Not started |
 | R7 | Notifications and reminders | Not started |
 | R8 | Touch-first, visually appealing, seamless navigation | Partial — KINETIC theme, auth flow and Home built |
-| R9 | MySQL via a PHP web service | Partial — Laravel + MySQL live for auth; workout/goal/stats endpoints missing |
+| R9 | MySQL via a PHP web service | Partial — Laravel + MySQL live for auth and profile; workout/goal/stats endpoints missing |
 | R10 | RecyclerView, FloatingActionButton, geolocation | Not started |
 | R11 | Three documented uses of inheritance | Not started |
 | R12–R16 | Written report tasks | Not started |

@@ -37,4 +37,5 @@ internal sealed interface RegisterEvent {
 internal sealed interface RegisterEffect {
     data object LaunchGoogleSignIn : RegisterEffect
     data object NavigateToHome : RegisterEffect
+    data object NavigateToProfileSetup : RegisterEffect
 }

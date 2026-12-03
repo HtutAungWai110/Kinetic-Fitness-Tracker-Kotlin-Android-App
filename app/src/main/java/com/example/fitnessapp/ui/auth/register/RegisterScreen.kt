@@ -66,6 +66,7 @@ import com.example.fitnessapp.ui.theme.KineticSpacing
 internal fun RegisterRoute(
     onNavigateToLogin: () -> Unit,
     onRegisterSuccess: () -> Unit,
+    onNavigateToProfileSetup: () -> Unit,
     viewModel: RegisterViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -112,6 +113,7 @@ internal fun RegisterRoute(
         viewModel.effects.collect { effect ->
             when (effect) {
                 RegisterEffect.NavigateToHome -> onRegisterSuccess()
+                RegisterEffect.NavigateToProfileSetup -> onNavigateToProfileSetup()
                 RegisterEffect.LaunchGoogleSignIn -> when (val result = requestGoogleIdToken(context)) {
                     is GoogleIdTokenResult.Success ->
                         viewModel.onEvent(RegisterEvent.GoogleIdTokenReceived(result.idToken))

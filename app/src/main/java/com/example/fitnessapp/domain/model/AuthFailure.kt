@@ -43,6 +43,11 @@ sealed interface AuthFailure {
 
     data class InvalidInput(val errors: Map<AuthField, FieldError>) : AuthFailure
 
+    /** Rejected locally while validating the profile onboarding form. */
+    data class InvalidProfileInput(
+        val errors: Map<ProfileField, ProfileFieldError>,
+    ) : AuthFailure
+
     data class Rejected(
         val messages: Map<AuthField, String>,
         val general: String?,

@@ -27,6 +27,7 @@ import com.example.fitnessapp.ui.theme.KineticSpacing
 @Composable
 internal fun SplashRoute(
     onNavigateToHome: () -> Unit,
+    onNavigateToProfileSetup: () -> Unit,
     onNavigateToLogin: () -> Unit,
     viewModel: SplashViewModel = viewModel(),
 ) {
@@ -36,6 +37,7 @@ internal fun SplashRoute(
         viewModel.effects.collect { effect ->
             when (effect) {
                 SplashEffect.NavigateToHome -> onNavigateToHome()
+                SplashEffect.NavigateToProfileSetup -> onNavigateToProfileSetup()
                 SplashEffect.NavigateToLogin -> onNavigateToLogin()
             }
         }

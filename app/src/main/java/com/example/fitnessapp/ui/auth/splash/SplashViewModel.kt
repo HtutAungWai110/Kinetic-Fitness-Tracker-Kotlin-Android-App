@@ -37,7 +37,14 @@ internal class SplashViewModel(
         viewModelScope.launch {
             _uiState.value = SplashUiState.Loading
             when (val outcome = restoreSessionUseCase()) {
-                is Outcome.Success -> _effects.send(SplashEffect.NavigateToHome)
+                is Outcome.Success -> {
+                    val effect = if (outcome.value.profile?.isComplete == true) {
+                        SplashEffect.NavigateToHome
+                    } else {
+                        SplashEffect.NavigateToProfileSetup
+                    }
+                    _effects.send(effect)
+                }
                 is Outcome.Failure -> when (outcome.failure) {
                     AuthFailure.Network -> _uiState.value = SplashUiState.NetworkError
                     else -> _effects.send(SplashEffect.NavigateToLogin)

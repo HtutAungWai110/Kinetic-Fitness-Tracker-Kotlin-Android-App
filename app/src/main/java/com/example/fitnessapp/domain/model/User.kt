@@ -12,4 +12,5 @@ data class User(
     val email: String,
     val avatarUrl: String?,
     val emailVerified: Boolean,
+    val profile: UserProfile? = null,
 )

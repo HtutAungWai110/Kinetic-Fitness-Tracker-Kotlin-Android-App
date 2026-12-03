@@ -1,5 +1,7 @@
 package com.example.fitnessapp.ui.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -17,8 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +44,9 @@ import coil.compose.AsyncImage
 import com.example.fitnessapp.R
 import com.example.fitnessapp.domain.model.User
 import com.example.fitnessapp.ui.theme.FitnessAppTheme
+import com.example.fitnessapp.ui.theme.KineticHeaderControl
+import com.example.fitnessapp.ui.theme.KineticHeaderControlBorder
+import com.example.fitnessapp.ui.theme.KineticHeaderControlContent
 
 @Composable
 internal fun HomeRoute(
@@ -84,7 +89,7 @@ private fun EnergeticHeader(user: User?) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AccountPill(user = user)
-            LogButton()
+            NotificationButton()
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -123,19 +128,13 @@ private fun EnergeticHeader(user: User?) {
 @Composable
 private fun BrandRow() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
+        Image(
+            painter = painterResource(R.drawable.ic_kinetic_bolt),
+            contentDescription = null,
             modifier = Modifier
                 .size(32.dp)
-                .background(MaterialTheme.colorScheme.onPrimary, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Bolt,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+                .clip(CircleShape),
+        )
         Spacer(Modifier.width(8.dp))
         Text(
             text = stringResource(R.string.home_brand),
@@ -165,16 +164,17 @@ private fun AccountPill(user: User?) {
     Row(
         modifier = Modifier
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-            .padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            .background(KineticHeaderControl)
+            .border(1.dp, KineticHeaderControlBorder.copy(alpha = 0.5f), CircleShape)
+            .padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer),
+                .background(KineticHeaderControl)
+                .border(1.dp, KineticHeaderControlContent, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (!avatar.isNullOrBlank()) {
@@ -182,13 +182,16 @@ private fun AccountPill(user: User?) {
                     model = avatar,
                     contentDescription = stringResource(R.string.home_avatar_content_description),
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .padding(1.dp)
+                        .fillMaxSize()
+                        .clip(CircleShape),
                 )
             } else {
                 Text(
                     text = initials,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = KineticHeaderControlContent,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -198,7 +201,7 @@ private fun AccountPill(user: User?) {
             Text(
                 text = name.uppercase(),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = KineticHeaderControlContent,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -206,7 +209,7 @@ private fun AccountPill(user: User?) {
             Text(
                 text = email,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = KineticHeaderControlContent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -215,31 +218,23 @@ private fun AccountPill(user: User?) {
 }
 
 @Composable
-private fun LogButton(onClick: () -> Unit = {}) {
+private fun NotificationButton(onClick: () -> Unit = {}) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentColor = MaterialTheme.colorScheme.primary,
-        border = androidx.compose.foundation.BorderStroke(
-            2.dp,
-            MaterialTheme.colorScheme.onSurface,
+        color = KineticHeaderControl,
+        contentColor = KineticHeaderControlContent,
+        border = BorderStroke(
+            1.dp,
+            KineticHeaderControlBorder.copy(alpha = 0.5f),
         ),
+        modifier = Modifier.size(44.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = null,
+                imageVector = Icons.Rounded.Notifications,
+                contentDescription = stringResource(R.string.home_notifications),
                 modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = stringResource(R.string.home_log_action),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
             )
         }
     }

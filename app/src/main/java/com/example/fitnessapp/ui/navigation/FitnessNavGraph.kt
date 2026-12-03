@@ -14,20 +14,24 @@ import com.example.fitnessapp.ui.auth.splash.SplashRoute
 import com.example.fitnessapp.ui.auth.splash.SplashViewModel
 import com.example.fitnessapp.ui.home.HomeRoute
 import com.example.fitnessapp.ui.home.HomeViewModel
+import com.example.fitnessapp.ui.profile.ProfileSetupRoute
+import com.example.fitnessapp.ui.profile.ProfileSetupViewModel
 
 internal object Routes {
     const val SPLASH = "splash"
     const val LOGIN = "login"
     const val REGISTER = "register"
+    const val PROFILE_SETUP = "profile_setup"
     const val HOME = "home"
 }
 
 /**
  * Top-level navigation.
  *
- * Starts at Splash, which verifies the stored bearer token against `/api/auth/user`.
- * On success it lands on Home; on missing/invalid token it lands on Login; on
- * network failure it offers a retry.
+ * Starts at Splash, which verifies the stored bearer token against `/api/auth/user`
+ * and fetches `/api/profile`. A complete profile lands on Home; a missing or
+ * incomplete profile lands on the setup form; a missing/invalid token lands on
+ * Login; a network failure offers a retry.
  */
 @Composable
 internal fun FitnessNavGraph(appContainer: AppContainer) {
@@ -42,6 +46,12 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
                 viewModel = viewModel,
                 onNavigateToHome = {
                     navController.navigate(Routes.HOME) {
+                        popUpTo(Routes.SPLASH) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToProfileSetup = {
+                    navController.navigate(Routes.PROFILE_SETUP) {
                         popUpTo(Routes.SPLASH) { inclusive = true }
                         launchSingleTop = true
                     }
@@ -70,6 +80,12 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
                         launchSingleTop = true
                     }
                 },
+                onNavigateToProfileSetup = {
+                    navController.navigate(Routes.PROFILE_SETUP) {
+                        popUpTo(Routes.LOGIN) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateToRegister = { navController.navigate(Routes.REGISTER) },
             )
         }
@@ -89,6 +105,30 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
                 onRegisterSuccess = {
                     navController.navigate(Routes.HOME) {
                         popUpTo(Routes.LOGIN) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToProfileSetup = {
+                    navController.navigate(Routes.PROFILE_SETUP) {
+                        popUpTo(Routes.LOGIN) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+
+        composable(Routes.PROFILE_SETUP) {
+            val viewModel: ProfileSetupViewModel = viewModel(
+                factory = ProfileSetupViewModel.factory(
+                    appContainer.updateProfileUseCase,
+                    appContainer.authRepository,
+                ),
+            )
+            ProfileSetupRoute(
+                viewModel = viewModel,
+                onProfileSaved = {
+                    navController.navigate(Routes.HOME) {
+                        popUpTo(Routes.PROFILE_SETUP) { inclusive = true }
                         launchSingleTop = true
                     }
                 },

@@ -14,6 +14,7 @@ Compose is recorded so the report can explain it.
 | Design-system canvas | `node_5745657939341193238` (960×1440) |
 | Login screen | `projects/1908550669535110852/screens/node_17536615744754889215` (390×884) |
 | Register screen | `projects/1908550669535110852/screens/node_15287824797871005998` (390×884) |
+| Home screen | `projects/1908550669535110852/screens/node_2965616225388890324` (390×884) |
 | Fonts | Sofia Sans Condensed, Afacad Flux, Source Code Pro (SIL OFL 1.1) |
 | Implemented in | `app/src/main/java/com/example/fitnessapp/ui/theme/` |
 
@@ -98,6 +99,36 @@ from scratch). See [§5](#5-where-the-tokens-do-not-cover-material).
 `KineticAccent` and used deliberately *outside* the Material roles — streak
 badges, PR markers, the "live" dot. Callers should not paint large surfaces with
 it, because it has no guaranteed on-colour.
+
+### Home header controls
+
+The Stitch **Home** screen paints the account pill and the header action with its
+page-level `light-primary-container` (`#B91C1C`), white content, and a
+`light-on-primary-container` (`#FFCDC7`) border at 50% opacity. That is *not* the
+design-system `primaryContainer` role (light `#FFDAD6`), so the values live in
+their own tokens and are identical in both themes:
+
+| Token | Value | Compose |
+|---|---|---|
+| Header control container | `#B91C1C` | `KineticHeaderControl` |
+| Header control content | `#FFFFFF` | `KineticHeaderControlContent` |
+| Header control border | `#FFCDC7` @ 50% | `KineticHeaderControlBorder` |
+
+The KINETIC bolt mark is `res/drawable/ic_kinetic_bolt.xml`, converted from
+`docs/brand/kinetic-bolt.svg` (Android resources cannot hold `.svg`). It is a
+2-path vector: a white plate and the `#93000B` bolt, drawn on the Home brand row.
+
+### Launcher icon
+
+The app is labelled **KINETIC** and ships the bolt as its icon. Source of truth is
+the polygon in `docs/brand/kinetic-bolt.svg`.
+
+| Resource | Content |
+|---|---|
+| `drawable/ic_launcher_background.xml` | solid `#93000B` plate (108×108) |
+| `drawable/ic_launcher_foreground.xml` | white bolt, scaled 0.375 and offset 16.5 so the mark sits inside the 66dp adaptive-icon safe zone |
+| `mipmap-anydpi-v26/ic_launcher*.xml` | adaptive icon, same foreground reused as `monochrome` for themed icons |
+| `mipmap-*/ic_launcher.png`, `ic_launcher_round.png` | legacy icons for API 24–25: `#93000B` field with the bolt at 60% height (55% on the circular variant), 4× supersampled |
 
 ### Deliberate choices
 

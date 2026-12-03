@@ -70,7 +70,13 @@ internal class LoginViewModel(
             when (val outcome = loginUseCase(snapshot.email, snapshot.password)) {
                 is Outcome.Success -> {
                     _uiState.update { it.copy(isSubmitting = false, password = "") }
-                    _effects.send(LoginEffect.NavigateToHome)
+                    _effects.send(
+                        if (outcome.value.user.profile?.isComplete == true) {
+                            LoginEffect.NavigateToHome
+                        } else {
+                            LoginEffect.NavigateToProfileSetup
+                        },
+                    )
                 }
 
                 is Outcome.Failure -> _uiState.update {
@@ -86,7 +92,13 @@ internal class LoginViewModel(
             when (val outcome = googleLoginUseCase(idToken)) {
                 is Outcome.Success -> {
                     _uiState.update { it.copy(isSubmitting = false, password = "") }
-                    _effects.send(LoginEffect.NavigateToHome)
+                    _effects.send(
+                        if (outcome.value.user.profile?.isComplete == true) {
+                            LoginEffect.NavigateToHome
+                        } else {
+                            LoginEffect.NavigateToProfileSetup
+                        },
+                    )
                 }
 
                 is Outcome.Failure -> _uiState.update {

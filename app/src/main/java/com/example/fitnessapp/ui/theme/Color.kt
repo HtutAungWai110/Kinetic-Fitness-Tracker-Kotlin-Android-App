@@ -87,3 +87,15 @@ val KineticDarkScrim = Color(0xFF000000)
 
 /** Brand accent used for emphasis outside the Material roles (badges, streaks). */
 val KineticAccent = Color(0xFFDC2626)
+
+/*
+ * Home header controls (account pill, header action).
+ *
+ * The Stitch Home screen paints these with its page-level `light-primary-container`
+ * (#B91C1C) and `light-on-primary-container` (#FFCDC7), not with the design-system
+ * primary-container role (#FFDAD6). The value is identical in both themes, so one
+ * token covers light and dark.
+ */
+val KineticHeaderControl = Color(0xFFB91C1C)
+val KineticHeaderControlContent = Color(0xFFFFFFFF)
+val KineticHeaderControlBorder = Color(0xFFFFCDC7)

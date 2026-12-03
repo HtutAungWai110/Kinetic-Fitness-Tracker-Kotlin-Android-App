@@ -57,7 +57,7 @@ column when a requirement becomes real (not when it is scaffolded).
 
 | # | Requirement (from the brief) | Status |
 |---|------------------------------|--------|
-| R1 | User registration and login inside the app | Partial — backend auth endpoints live; Compose login/register/Google screens call them; token stored in DataStore (plain, Keystore encryption pending §9); splash verifies stored token via /api/auth/user on launch, clears token on 401; still missing in-app email verification/resend, password reset, logout/session UX, and fully verified Google Console/device setup |
+| R1 | User registration and login inside the app | Partial — backend auth and profile endpoints live; Compose login/register/Google screens call them; token stored in DataStore (plain, Keystore encryption pending §9); splash verifies the stored token via `/api/auth/user`, fetches `/api/profile`, clears the token on 401, and sends users with no complete profile to a date-of-birth/height/weight setup form; still missing in-app email verification/resend, password reset, logout/session UX, and fully verified Google Console/device setup |
 | R2 | Log workouts for **running, cycling, weightlifting** | Not started |
 | R3 | Extend with additional activity types (higher grades) | Not started |
 | R4 | Detailed statistics/analytics per activity and over time | Not started |
@@ -65,7 +65,7 @@ column when a requirement becomes real (not when it is scaffolded).
 | R6 | Offline logging, then sync when connectivity returns | Not started |
 | R7 | Notifications: reminders to log activity, progress/achievements | Not started |
 | R8 | Touch-first, visually appealing, seamless navigation | Partial — KINETIC theme (colour, type, shape, spacing) applied; auth screens and Navigation Compose wired; full app shell/navigation and broader touch polish still pending |
-| R9 | **MySQL** database via a **PHP** web service (all user data) | Partial — Laravel 13 API + MySQL live for auth; workout/goal/stats endpoints missing |
+| R9 | **MySQL** database via a **PHP** web service (all user data) | Partial — Laravel 13 API + MySQL live for auth and profile; workout/goal/stats endpoints missing |
 | R10 | Use **RecyclerView**, **FloatingActionButton**, **Geolocation** | Not started |
 | R11 | OOP: **three (3)** documented uses of inheritance | Not started |
 | R12 | Report Task 1: scope/position of mobile apps, multi-platform | Not started |
@@ -102,7 +102,7 @@ column when a requirement becomes real (not when it is scaffolded).
 |------|-------|
 | Root | `D:\mad\FitnessApp` |
 | Package / namespace / applicationId | `com.example.fitnessapp` |
-| App label | `Fitness App` (`app/src/main/res/values/strings.xml`) |
+| App label | `KINETIC` (`app/src/main/res/values/strings.xml`) |
 | Language | Kotlin `2.2.10` |
 | UI | Jetpack Compose, Compose BOM `2026.02.01`, Material 3 |
 | Design system | **KINETIC** via Stitch project `1908550669535110852`; tokens live in `ui/theme/` and are documented in `docs/design.md` |
@@ -114,21 +114,24 @@ column when a requirement becomes real (not when it is scaffolded).
 | `minSdk` | `24` |
 | Java source/target | `11` |
 | Android SDK | `sdk.dir=D:\sdk` (in `local.properties`, git-ignored) |
-| Tests present | only template `ExampleUnitTest` / `ExampleInstrumentedTest` |
+| Tests present | JVM unit tests for auth validation, login/register/profile use cases; instrumented tests are template-only |
 | Backend | Laravel 13.45 at `D:\Projects\fitness-app-laravel`, MySQL `laravel_fitness_db` |
-| Backend endpoints | auth only: `register`, `login`, `google`, `user`, `logout`, `email/verify/{token}`, `email/resend` |
+| Backend endpoints | auth: `register`, `login`, `google`, `user`, `logout`, `email/verify/{token}`, `email/resend`; profile: `GET /api/profile`, `PUT/PATCH /api/profile` |
 | Agent tooling | `opencode.jsonc` registers the backend's MCP server (`routes`, `db_schema`, `migrations`, `log_tail`, `http_request`, `run_tests`) |
-| Git | this folder is **not** a git repository — do not assume `git` works |
+| Git | repository on `main`, remote `origin` = `https://github.com/HtutAungWai110/Kinetic-Fitness-Tracker-Kotlin-Android-App.git` |
 
 **What exists today:** KINETIC theme (`ui/theme/`, `docs/design.md`), a small manual
 DI container (`FitnessApplication` + `di/AppContainer`), Retrofit/DataStore auth
 data layer, Compose Login/Register/Google auth screens, and a splash bootstrap that
 verifies the stored Sanctum token via `/api/auth/user` on launch (401 clears token;
-network error offers retry). Successful login/restore lands on a placeholder home
-route; registration shows the backend "verify your email" message. Still missing:
-in-app email verification/resend, password reset, logout/session UX, Keystore-backed
-token storage, and fully verified Google Console/device setup. Treat R2–R7,
-R10–R16 as unimplemented; R1 is partial.
+network error offers retry). After the user check, the app fetches `/api/profile`
+and routes users whose date of birth, height, or weight is missing to a KINETIC
+profile setup form that saves through `PUT /api/profile`; successful login/Google
+sign-in uses the same check. Successful login/restore lands on Home; registration
+shows the backend "verify your email" message. Still missing: in-app email
+verification/resend, password reset, logout/session UX, Keystore-backed token
+storage, and fully verified Google Console/device setup. Treat R2–R7, R10–R16 as
+unimplemented; R1 is partial.
 
 ---
 

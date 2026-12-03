@@ -25,5 +25,6 @@ internal sealed interface LoginEvent {
 
 internal sealed interface LoginEffect {
     data object NavigateToHome : LoginEffect
+    data object NavigateToProfileSetup : LoginEffect
     data object LaunchGoogleSignIn : LoginEffect
 }

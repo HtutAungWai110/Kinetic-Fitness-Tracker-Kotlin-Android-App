@@ -7,5 +7,6 @@ internal sealed interface SplashUiState {
 
 internal sealed interface SplashEffect {
     data object NavigateToHome : SplashEffect
+    data object NavigateToProfileSetup : SplashEffect
     data object NavigateToLogin : SplashEffect
 }

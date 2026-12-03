@@ -4,8 +4,10 @@ import com.example.fitnessapp.domain.model.AuthFailure
 import com.example.fitnessapp.domain.model.AuthField
 import com.example.fitnessapp.domain.model.AuthSession
 import com.example.fitnessapp.domain.model.Outcome
+import com.example.fitnessapp.domain.model.ProfileUpdate
 import com.example.fitnessapp.domain.model.Registration
 import com.example.fitnessapp.domain.model.User
+import com.example.fitnessapp.domain.model.UserProfile
 import com.example.fitnessapp.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -67,6 +69,11 @@ class LoginUseCaseTest {
         override suspend fun loginWithGoogle(idToken: String): Outcome<AuthSession> = error("unused")
 
         override suspend fun restoreSession(): Outcome<User> = error("unused")
+
+        override suspend fun getProfile(): Outcome<UserProfile?> = error("unused")
+
+        override suspend fun updateProfile(update: ProfileUpdate): Outcome<UserProfile> =
+            error("unused")
 
         override fun observeSessionToken(): Flow<String?> = emptyFlow()
 

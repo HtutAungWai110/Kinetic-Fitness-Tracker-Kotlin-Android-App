@@ -10,6 +10,7 @@ import com.example.fitnessapp.domain.usecase.GoogleLoginUseCase
 import com.example.fitnessapp.domain.usecase.LoginUseCase
 import com.example.fitnessapp.domain.usecase.RegisterUseCase
 import com.example.fitnessapp.domain.usecase.RestoreSessionUseCase
+import com.example.fitnessapp.domain.usecase.UpdateProfileUseCase
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -30,6 +31,7 @@ interface AppContainer {
     val registerUseCase: RegisterUseCase
     val googleLoginUseCase: GoogleLoginUseCase
     val restoreSessionUseCase: RestoreSessionUseCase
+    val updateProfileUseCase: UpdateProfileUseCase
 }
 
 internal class DefaultAppContainer(context: Context) : AppContainer {
@@ -74,4 +76,6 @@ internal class DefaultAppContainer(context: Context) : AppContainer {
     override val googleLoginUseCase: GoogleLoginUseCase = GoogleLoginUseCase(authRepository)
 
     override val restoreSessionUseCase: RestoreSessionUseCase = RestoreSessionUseCase(authRepository)
+
+    override val updateProfileUseCase: UpdateProfileUseCase = UpdateProfileUseCase(authRepository)
 }

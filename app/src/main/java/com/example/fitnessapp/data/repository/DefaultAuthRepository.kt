@@ -5,13 +5,16 @@ import com.example.fitnessapp.data.remote.ApiResult
 import com.example.fitnessapp.data.remote.api.FitnessApi
 import com.example.fitnessapp.data.remote.dto.GoogleLoginRequestDto
 import com.example.fitnessapp.data.remote.dto.LoginRequestDto
+import com.example.fitnessapp.data.remote.dto.ProfileRequestDto
 import com.example.fitnessapp.data.remote.dto.RegisterRequestDto
 import com.example.fitnessapp.data.remote.mapper.toDomain
 import com.example.fitnessapp.domain.model.AuthFailure
 import com.example.fitnessapp.domain.model.AuthSession
 import com.example.fitnessapp.domain.model.Outcome
+import com.example.fitnessapp.domain.model.ProfileUpdate
 import com.example.fitnessapp.domain.model.Registration
 import com.example.fitnessapp.domain.model.User
+import com.example.fitnessapp.domain.model.UserProfile
 import com.example.fitnessapp.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,13 +73,73 @@ internal class DefaultAuthRepository(
             api.getCurrentUser("Bearer $token")
         }
         when (outcome) {
-            is Outcome.Success -> currentUser.value = outcome.value
+            is Outcome.Success -> {
+                currentUser.value = outcome.value
+
+                // The user endpoint already carries the profile, but the profile
+                // endpoint is the authority. A transport failure here must not
+                // discard a valid session, so the embedded profile is the fallback.
+                when (val profile = getProfile()) {
+                    is Outcome.Success -> {
+                        val merged = outcome.value.copy(profile = profile.value)
+                        currentUser.value = merged
+                        return Outcome.Success(merged)
+                    }
+
+                    is Outcome.Failure -> if (profile.failure is AuthFailure.Unauthenticated) {
+                        sessionStore.clear()
+                        currentUser.value = null
+                        return Outcome.Failure(profile.failure)
+                    }
+                }
+            }
+
             is Outcome.Failure -> if (outcome.failure is AuthFailure.Unauthenticated) {
                 sessionStore.clear()
                 currentUser.value = null
             }
         }
         return outcome
+    }
+
+    override suspend fun getProfile(): Outcome<UserProfile?> {
+        val token = sessionStore.currentToken()
+            ?: return Outcome.Failure(AuthFailure.Unauthenticated)
+
+        val outcome = ApiResult.run(map = { it.profile?.toDomain() }) {
+            api.getProfile("Bearer $token")
+        }
+        if (outcome is Outcome.Success) {
+            currentUser.value = currentUser.value?.copy(profile = outcome.value)
+        }
+        return outcome
+    }
+
+    override suspend fun updateProfile(update: ProfileUpdate): Outcome<UserProfile> {
+        val token = sessionStore.currentToken()
+            ?: return Outcome.Failure(AuthFailure.Unauthenticated)
+
+        val outcome = ApiResult.run(map = { it.profile?.toDomain() }) {
+            api.updateProfile(
+                bearerToken = "Bearer $token",
+                request = ProfileRequestDto(
+                    dateOfBirth = update.dateOfBirth,
+                    height = update.height,
+                    heightUnit = update.heightUnit.wireValue,
+                    weight = update.weight,
+                ),
+            )
+        }
+        return when (outcome) {
+            is Outcome.Success -> {
+                val profile = outcome.value
+                    ?: return Outcome.Failure(AuthFailure.Unexpected(null))
+                currentUser.value = currentUser.value?.copy(profile = profile)
+                Outcome.Success(profile)
+            }
+
+            is Outcome.Failure -> outcome
+        }
     }
 
     override fun observeSessionToken(): Flow<String?> = sessionStore.token

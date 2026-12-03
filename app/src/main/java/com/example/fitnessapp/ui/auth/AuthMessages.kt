@@ -6,6 +6,8 @@ import com.example.fitnessapp.R
 import com.example.fitnessapp.domain.model.AuthFailure
 import com.example.fitnessapp.domain.model.AuthField
 import com.example.fitnessapp.domain.model.FieldError
+import com.example.fitnessapp.domain.model.ProfileField
+import com.example.fitnessapp.domain.model.ProfileFieldError
 
 @Composable
 internal fun FieldError.message(): String = when (this) {
@@ -19,6 +21,21 @@ internal fun FieldError.message(): String = when (this) {
 }
 
 @Composable
+internal fun ProfileFieldError.message(): String = when (this) {
+    ProfileFieldError.DateRequired -> stringResource(R.string.error_profile_date_required)
+    ProfileFieldError.DateInvalid -> stringResource(R.string.error_profile_date_invalid)
+    ProfileFieldError.DateInFuture -> stringResource(R.string.error_profile_date_future)
+    ProfileFieldError.DateTooOld -> stringResource(R.string.error_profile_date_too_old)
+    ProfileFieldError.HeightRequired -> stringResource(R.string.error_profile_height_required)
+    ProfileFieldError.HeightInvalid -> stringResource(R.string.error_profile_height_invalid)
+    ProfileFieldError.HeightOutOfRangeCm -> stringResource(R.string.error_profile_height_range_cm)
+    ProfileFieldError.HeightOutOfRangeIn -> stringResource(R.string.error_profile_height_range_in)
+    ProfileFieldError.WeightRequired -> stringResource(R.string.error_profile_weight_required)
+    ProfileFieldError.WeightInvalid -> stringResource(R.string.error_profile_weight_invalid)
+    ProfileFieldError.WeightOutOfRange -> stringResource(R.string.error_profile_weight_range)
+}
+
+@Composable
 internal fun AuthFailure.bannerMessage(): String = when (this) {
     AuthFailure.Network -> stringResource(R.string.error_network)
     AuthFailure.Unauthenticated -> stringResource(R.string.error_session_expired)
@@ -26,6 +43,7 @@ internal fun AuthFailure.bannerMessage(): String = when (this) {
         ?: stringResource(R.string.error_email_not_verified)
 
     is AuthFailure.InvalidInput -> stringResource(R.string.error_fix_fields)
+    is AuthFailure.InvalidProfileInput -> stringResource(R.string.error_fix_fields)
     is AuthFailure.Rejected -> general?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.error_fix_fields)
 
@@ -38,5 +56,12 @@ internal fun AuthFailure.bannerMessage(): String = when (this) {
 internal fun AuthFailure.fieldMessage(field: AuthField): String? = when (this) {
     is AuthFailure.InvalidInput -> errors[field]?.message()
     is AuthFailure.Rejected -> messages[field]
+    else -> null
+}
+
+/** Field-level message for the profile form, when local validation produced one. */
+@Composable
+internal fun AuthFailure.profileFieldMessage(field: ProfileField): String? = when (this) {
+    is AuthFailure.InvalidProfileInput -> errors[field]?.message()
     else -> null
 }

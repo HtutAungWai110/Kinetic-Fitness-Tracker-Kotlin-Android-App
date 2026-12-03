@@ -32,6 +32,29 @@ internal data class UserDto(
     val email: String = "",
     val avatar: String? = null,
     @SerialName("email_verified") val emailVerified: Boolean = false,
+    val profile: ProfileDto? = null,
+)
+
+@Serializable
+internal data class ProfileDto(
+    @SerialName("date_of_birth") val dateOfBirth: String? = null,
+    val age: Int? = null,
+    val height: Double? = null,
+    @SerialName("height_unit") val heightUnit: String? = null,
+    val weight: Double? = null,
+)
+
+@Serializable
+internal data class ProfileResponseDto(
+    val profile: ProfileDto? = null,
+)
+
+@Serializable
+internal data class ProfileRequestDto(
+    @SerialName("date_of_birth") val dateOfBirth: String,
+    val height: Double,
+    @SerialName("height_unit") val heightUnit: String,
+    val weight: Double,
 )
 
 @Serializable

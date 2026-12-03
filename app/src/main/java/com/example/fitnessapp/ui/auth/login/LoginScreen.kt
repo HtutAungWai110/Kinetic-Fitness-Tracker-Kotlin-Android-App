@@ -63,6 +63,7 @@ import com.example.fitnessapp.ui.theme.KineticSpacing
 @Composable
 internal fun LoginRoute(
     onLoginSuccess: () -> Unit,
+    onNavigateToProfileSetup: () -> Unit,
     onNavigateToRegister: () -> Unit,
     viewModel: LoginViewModel = viewModel(),
 ) {
@@ -110,6 +111,7 @@ internal fun LoginRoute(
         viewModel.effects.collect { effect ->
             when (effect) {
                 LoginEffect.NavigateToHome -> onLoginSuccess()
+                LoginEffect.NavigateToProfileSetup -> onNavigateToProfileSetup()
                 LoginEffect.LaunchGoogleSignIn -> when (val result = requestGoogleIdToken(context)) {
                     is GoogleIdTokenResult.Success ->
                         viewModel.onEvent(LoginEvent.GoogleIdTokenReceived(result.idToken))

@@ -2,8 +2,10 @@ package com.example.fitnessapp.domain.repository
 
 import com.example.fitnessapp.domain.model.AuthSession
 import com.example.fitnessapp.domain.model.Outcome
+import com.example.fitnessapp.domain.model.ProfileUpdate
 import com.example.fitnessapp.domain.model.Registration
 import com.example.fitnessapp.domain.model.User
+import com.example.fitnessapp.domain.model.UserProfile
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -34,6 +36,12 @@ interface AuthRepository {
      * Clears the token locally when the server rejects it as unauthenticated.
      */
     suspend fun restoreSession(): Outcome<User>
+
+    /** Reads the user's profile; `null` inside [Outcome.Success] means none yet. */
+    suspend fun getProfile(): Outcome<UserProfile?>
+
+    /** Creates or updates the profile and folds the result into the current user. */
+    suspend fun updateProfile(update: ProfileUpdate): Outcome<UserProfile>
 
     /** Emits the stored bearer token, or `null` when there is no session. */
     fun observeSessionToken(): Flow<String?>
