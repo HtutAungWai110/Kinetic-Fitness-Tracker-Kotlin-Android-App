@@ -1,1 +1,224 @@
-# Kinetic-Fitness-Tracker-Kotlin-Android-App
+# KINETIC — Fitness Tracking Android App
+
+Native Android fitness tracking app built with **Kotlin** and **Jetpack Compose**, backed by a separate **Laravel 13 + MySQL** REST API. The app is being developed for the NCC Education Level 5 Diploma in Computing assignment **Mobile App Development (Paper 2182-1)**.
+
+The visual identity is **KINETIC**, a bold, high-contrast fitness design system created in Google Stitch: condensed uppercase display type, crimson surfaces, generous touch targets, and a mobile-first layout.
+
+---
+
+## Current functionality
+
+### Authentication
+- Email + password **registration** and **login** against the Laravel API.
+- **Google Sign-In** using Android Credential Manager, with a legacy Google Sign-In intent fallback for devices/emulators where Credential Manager is unavailable.
+- **Persistent sessions**: the Sanctum bearer token is stored in DataStore, and the app verifies it against `GET /api/auth/user` on every launch.
+- **Splash bootstrap**: valid token → Home, missing/invalid token → Login, network failure → retry screen.
+- 401 responses clear the stored token automatically.
+- Client-side validation with field-level errors and server error mapping.
+
+### Home
+- KINETIC **split-poster header** matching the Stitch design.
+- Account pill showing the real signed-in user's **avatar, name, and email** (Coil, with initials fallback).
+- Personalized `WELCOME, <FIRST NAME>.` headline and a quick `Log` action.
+
+### Not implemented yet
+Workout logging, statistics, fitness goals, offline sync, reminders, and the required `RecyclerView` / `FloatingActionButton` / geolocation work are still to be built. See [Requirement status](#requirement-status).
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Language | Kotlin `2.2.10` |
+| UI | Jetpack Compose, Material 3, Compose BOM `2026.02.01` |
+| Architecture | MVVM + clean layering (`ui → domain ← data`), manual DI container |
+| Navigation | Navigation Compose |
+| Networking | Retrofit `3.0.0`, OkHttp `4.12.0`, kotlinx.serialization |
+| Local storage | DataStore Preferences (bearer token) |
+| Images | Coil |
+| Auth | Laravel Sanctum bearer tokens, Android Credential Manager |
+| Build | AGP `9.2.1`, Gradle `9.4.1`, Java 21 daemon, `minSdk 24`, `compileSdk/targetSdk 37` |
+| Tests | JUnit4, kotlinx-coroutines-test, MockK, Turbine |
+
+---
+
+## Architecture
+
+```
+app/src/main/java/com/example/fitnessapp/
+├── FitnessApplication.kt     # DI entry point (AppContainer)
+├── MainActivity.kt           # single activity, hosts Compose navigation
+├── di/                       # manual dependency container
+├── data/
+│   ├── local/                # DataStore session storage
+│   ├── remote/               # Retrofit API, DTOs, mappers, error mapping
+│   └── repository/           # repository implementations
+├── domain/
+│   ├── model/                # pure Kotlin models
+│   ├── repository/           # repository contracts
+│   ├── usecase/              # one action per class
+│   └── validation/           # form validation
+└── ui/
+    ├── theme/                # KINETIC colour, type, shape, spacing
+    ├── navigation/           # routes + NavHost
+    ├── components/           # shared composables
+    ├── auth/                 # login, register, Google, splash
+    └── home/                 # KINETIC home screen
+```
+
+**Rules followed:** composables never touch Retrofit/DataStore directly; ViewModels expose one `StateFlow<UiState>` plus one-shot effects; domain models have no Android or serialization imports; user-facing text lives in `strings.xml`.
+
+---
+
+## Backend
+
+The API is a separate repository:
+
+- **Backend repo:** https://github.com/HtutAungWai110/Kinetic-Fitness-Tracker-Laravel-Backend
+- **Local path (development):** `D:\Projects\fitness-app-laravel`
+- **Database:** MySQL (`laravel_fitness_db`)
+- **Auth:** Laravel Sanctum bearer tokens, JSON only
+
+Endpoints used by the app:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/auth/register` | Create an account |
+| `POST` | `/api/auth/login` | Email + password login |
+| `POST` | `/api/auth/google` | Exchange Google ID token for a session |
+| `GET` | `/api/auth/user` | Verify the stored token and return the current user |
+
+The backend also exposes email verification/resend and logout endpoints that the app does not call yet.
+
+---
+
+## Getting started
+
+### Prerequisites
+- Android Studio with **JDK 21** (the Gradle daemon is pinned to Java 21)
+- Android SDK with `compileSdk 37`
+- PHP 8.3+ and Composer for the backend
+- MySQL 8+
+
+### 1. Clone
+
+```bash
+git clone https://github.com/HtutAungWai110/Kinetic-Fitness-Tracker-Kotlin-Android-App.git
+cd Kinetic-Fitness-Tracker-Kotlin-Android-App
+```
+
+### 2. Configure `local.properties`
+
+This file is **git-ignored** and must not be committed.
+
+```properties
+sdk.dir=D:\\sdk
+
+# Emulator -> host machine. For a physical device use your host LAN IP
+# (for example http://192.168.1.10:8000/) or `adb reverse tcp:8000 tcp:8000`.
+fitness.apiBaseUrl=http://10.0.2.2:8000/
+
+# Web client ID for Google Sign-In.
+fitness.googleWebClientId=YOUR_WEB_CLIENT_ID.apps.googleusercontent.com
+```
+
+Google Sign-In also requires an Android OAuth client in Google Cloud Console registered with your debug keystore SHA-1. The client secret must never be placed in the Android app.
+
+### 3. Run the backend
+
+```bash
+# in the Laravel repository
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+Use `--host=0.0.0.0` when the app runs on a physical device. For the Android emulator, `10.0.2.2` maps to the host machine.
+
+### 4. Build and install
+
+```powershell
+.\gradlew.bat assembleDebug
+.\gradlew.bat :app:installDebug
+```
+
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+Cleartext HTTP is enabled **only in the debug build**. Release builds require HTTPS.
+
+---
+
+## Testing
+
+```powershell
+.\gradlew.bat test                 # JVM unit tests
+.\gradlew.bat lintDebug            # Android lint
+.\gradlew.bat connectedDebugAndroidTest   # requires an emulator/device
+```
+
+Unit tests cover authentication validation and the login/register use cases. Instrumented tests are still template-only.
+
+---
+
+## Design system
+
+KINETIC is documented in [`docs/design.md`](docs/design.md) and implemented in `ui/theme/`:
+
+- **Stitch project:** `1908550669535110852`
+- **Fonts:** Sofia Sans Condensed (display/headline), Afacad Flux (body/label), Source Code Pro (mono) — bundled variable fonts with OFL licences in `docs/fonts/`
+- **Colour:** crimson primary (`#93000B` light / `#FFB4AB` dark), warm neutral surfaces
+- **Shape:** rounded 8/12/16/20/24 dp scale
+- **Spacing:** 4/8/16/24/32/40 dp tokens
+
+The app supports light and dark themes. Dynamic colour is disabled so the KINETIC palette stays consistent.
+
+---
+
+## Requirement status
+
+Based on the assignment brief and the project's `AGENTS.md` traceability table.
+
+| # | Requirement | Status |
+|---|---|---|
+| R1 | User registration and login | Partial — auth, Google sign-in and session restore work; email verification UI, password reset and logout UX missing |
+| R2 | Log running, cycling, weightlifting workouts | Not started |
+| R3 | Additional activity types | Not started |
+| R4 | Statistics and analytics | Not started |
+| R5 | Fitness goals and progress | Not started |
+| R6 | Offline logging and sync | Not started |
+| R7 | Notifications and reminders | Not started |
+| R8 | Touch-first, visually appealing, seamless navigation | Partial — KINETIC theme, auth flow and Home built |
+| R9 | MySQL via a PHP web service | Partial — Laravel + MySQL live for auth; workout/goal/stats endpoints missing |
+| R10 | RecyclerView, FloatingActionButton, geolocation | Not started |
+| R11 | Three documented uses of inheritance | Not started |
+| R12–R16 | Written report tasks | Not started |
+
+---
+
+## Known limitations
+
+- Session token is stored in **plain DataStore**; Keystore-backed encryption is still to be added before release.
+- The Home `Log` button and future activity content are placeholders.
+- Google Sign-In configuration is environment-specific (OAuth client, SHA-1, test account).
+- No Room database or offline sync yet — the Laravel API is the source of truth.
+- No logout, password reset, or in-app email verification flow yet.
+
+---
+
+## Security notes
+
+- No secrets, keystores, or `local.properties` are committed.
+- The bearer token is sent as `Authorization: Bearer <token>` on protected calls; cookies are not used.
+- Release builds must use HTTPS.
+- Logs never include tokens, passwords, emails, or coordinates.
+
+---
+
+## Academic context
+
+This project is part of the NCC Education Level 5 Diploma in Computing, **Mobile App Development (Paper 2182-1, Quartz ID 1158)**. The accompanying report (Tasks 1–5) lives in `docs/` and is word-limited to 2,750 words.
+
+The app is a learning/academic project. No production users or real personal data should be used in demonstrations or screenshots.
