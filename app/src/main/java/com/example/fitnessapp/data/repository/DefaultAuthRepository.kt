@@ -16,9 +16,15 @@ import com.example.fitnessapp.domain.model.Registration
 import com.example.fitnessapp.domain.model.User
 import com.example.fitnessapp.domain.model.UserProfile
 import com.example.fitnessapp.domain.repository.AuthRepository
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** How long a sign-out waits for the server to revoke the token. */
+private const val LOGOUT_TIMEOUT_MILLIS = 5_000L
 
 internal class DefaultAuthRepository(
     private val api: FitnessApi,
@@ -63,6 +69,22 @@ internal class DefaultAuthRepository(
             currentUser.value = outcome.value.user
         }
         return outcome
+    }
+
+    override suspend fun logout() {
+        val token = sessionStore.currentToken()
+        if (token != null) {
+            // Best effort: revoking stops the token outliving the session, but
+            // clearing the local session is what actually signs this device out.
+            withTimeoutOrNull(LOGOUT_TIMEOUT_MILLIS) {
+                ApiResult.run(map = { }) { api.logout("Bearer $token") }
+            }
+        }
+
+        withContext(NonCancellable) {
+            sessionStore.clear()
+            currentUser.value = null
+        }
     }
 
     override suspend fun restoreSession(): Outcome<User> {

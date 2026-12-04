@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,14 +51,18 @@ import com.example.fitnessapp.ui.theme.KineticHeaderControlContent
 
 @Composable
 internal fun HomeRoute(
+    onProfileClick: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(state = state)
+    HomeScreen(state = state, onProfileClick = onProfileClick)
 }
 
 @Composable
-internal fun HomeScreen(state: HomeUiState) {
+internal fun HomeScreen(
+    state: HomeUiState,
+    onProfileClick: () -> Unit = {},
+) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -68,13 +73,16 @@ internal fun HomeScreen(state: HomeUiState) {
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            EnergeticHeader(user = state.user)
+            EnergeticHeader(user = state.user, onProfileClick = onProfileClick)
         }
     }
 }
 
 @Composable
-private fun EnergeticHeader(user: User?) {
+private fun EnergeticHeader(
+    user: User?,
+    onProfileClick: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -88,7 +96,7 @@ private fun EnergeticHeader(user: User?) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AccountPill(user = user)
+            AccountPill(user = user, onClick = onProfileClick)
             NotificationButton()
         }
 
@@ -147,7 +155,10 @@ private fun BrandRow() {
 }
 
 @Composable
-private fun AccountPill(user: User?) {
+private fun AccountPill(
+    user: User?,
+    onClick: () -> Unit,
+) {
     val name = user?.name?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.home_default_name)
     val email = user?.email?.takeIf { it.isNotBlank() }
@@ -164,6 +175,7 @@ private fun AccountPill(user: User?) {
     Row(
         modifier = Modifier
             .clip(CircleShape)
+            .clickable(onClick = onClick)
             .background(KineticHeaderControl)
             .border(1.dp, KineticHeaderControlBorder.copy(alpha = 0.5f), CircleShape)
             .padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),

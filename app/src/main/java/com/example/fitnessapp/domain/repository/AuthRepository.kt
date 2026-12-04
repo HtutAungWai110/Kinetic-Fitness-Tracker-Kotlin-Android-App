@@ -31,6 +31,14 @@ interface AuthRepository {
     suspend fun loginWithGoogle(idToken: String): Outcome<AuthSession>
 
     /**
+     * Ends the session.
+     *
+     * The bearer token is revoked on the server when it can be reached, and the
+     * local session is cleared either way, so an offline device still signs out.
+     */
+    suspend fun logout()
+
+    /**
      * Verifies the stored bearer token against `/api/auth/user`.
      *
      * Clears the token locally when the server rejects it as unauthenticated.

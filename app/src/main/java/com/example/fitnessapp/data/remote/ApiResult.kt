@@ -5,6 +5,7 @@ import com.example.fitnessapp.domain.model.AuthFailure
 import com.example.fitnessapp.domain.model.AuthField
 import com.example.fitnessapp.domain.model.Outcome
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import retrofit2.Response
 
@@ -28,6 +29,9 @@ internal object ApiResult {
         } else {
             Outcome.Failure(failure(response))
         }
+    } catch (cancellation: CancellationException) {
+        // Timeouts and screen closures must cancel, not turn into a failure.
+        throw cancellation
     } catch (_: IOException) {
         Outcome.Failure(AuthFailure.Network)
     } catch (_: Throwable) {

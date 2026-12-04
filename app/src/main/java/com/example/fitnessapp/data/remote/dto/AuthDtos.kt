@@ -69,6 +69,12 @@ internal data class RegisterResponseDto(
     val user: UserDto = UserDto(),
 )
 
+/** Endpoints that only acknowledge the action, e.g. logout. */
+@Serializable
+internal data class MessageResponseDto(
+    val message: String = "",
+)
+
 @Serializable
 internal data class UserResponseDto(
     val user: UserDto = UserDto(),

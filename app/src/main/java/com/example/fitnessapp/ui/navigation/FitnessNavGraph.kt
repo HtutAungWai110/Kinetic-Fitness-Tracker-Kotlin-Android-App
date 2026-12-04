@@ -14,14 +14,17 @@ import com.example.fitnessapp.ui.auth.splash.SplashRoute
 import com.example.fitnessapp.ui.auth.splash.SplashViewModel
 import com.example.fitnessapp.ui.home.HomeRoute
 import com.example.fitnessapp.ui.home.HomeViewModel
+import com.example.fitnessapp.ui.profile.ProfileRoute
 import com.example.fitnessapp.ui.profile.ProfileSetupRoute
 import com.example.fitnessapp.ui.profile.ProfileSetupViewModel
+import com.example.fitnessapp.ui.profile.ProfileViewModel
 
 internal object Routes {
     const val SPLASH = "splash"
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val PROFILE_SETUP = "profile_setup"
+    const val PROFILE = "profile"
     const val HOME = "home"
 }
 
@@ -127,9 +130,17 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
             ProfileSetupRoute(
                 viewModel = viewModel,
                 onProfileSaved = {
-                    navController.navigate(Routes.HOME) {
-                        popUpTo(Routes.PROFILE_SETUP) { inclusive = true }
-                        launchSingleTop = true
+                    // Opened from the profile page? Then go back to it, which
+                    // reloads and shows the values that were just saved.
+                    val cameFromProfile = navController.previousBackStackEntry
+                        ?.destination?.route == Routes.PROFILE
+                    if (cameFromProfile) {
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(Routes.HOME) {
+                            popUpTo(Routes.PROFILE_SETUP) { inclusive = true }
+                            launchSingleTop = true
+                        }
                     }
                 },
             )
@@ -139,7 +150,37 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
             val viewModel: HomeViewModel = viewModel(
                 factory = HomeViewModel.factory(appContainer.authRepository),
             )
-            HomeRoute(viewModel = viewModel)
+            HomeRoute(
+                viewModel = viewModel,
+                onProfileClick = { navController.navigate(Routes.PROFILE) },
+            )
+        }
+
+        composable(Routes.PROFILE) {
+            val viewModel: ProfileViewModel = viewModel(
+                factory = ProfileViewModel.factory(appContainer.authRepository),
+            )
+            ProfileRoute(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onEditProfile = {
+                    /*
+                     * The setup form is the only edit form the app has; its own
+                     * save handler pops back here so the page refreshes.
+                     */
+                    navController.navigate(Routes.PROFILE_SETUP) {
+                        launchSingleTop = true
+                    }
+                },
+                onLoggedOut = {
+                    // Drop the whole session back stack: Back must not return
+                    // to a signed-out Home or Profile.
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
         }
     }
 }

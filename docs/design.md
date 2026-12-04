@@ -15,6 +15,7 @@ Compose is recorded so the report can explain it.
 | Login screen | `projects/1908550669535110852/screens/node_17536615744754889215` (390×884) |
 | Register screen | `projects/1908550669535110852/screens/node_15287824797871005998` (390×884) |
 | Home screen | `projects/1908550669535110852/screens/node_2965616225388890324` (390×884) |
+| Profile screen | `projects/1908550669535110852/screens/node_12806038488067365266` (390×884) |
 | Fonts | Sofia Sans Condensed, Afacad Flux, Source Code Pro (SIL OFL 1.1) |
 | Implemented in | `app/src/main/java/com/example/fitnessapp/ui/theme/` |
 
@@ -25,9 +26,10 @@ Positioning, in the design system's own words:
 > condensed display type, crisp high-contrast bands, and tactile Material
 > Expressive surfaces […] The tone is that of a direct, focused coach.
 
-**Status:** the tokens are implemented as the app theme. The Login and Register
-screens exist only as Stitch designs (390×884 HTML); no app screen has been built
-from them yet. See [Not done yet](#not-done-yet).
+**Status:** the tokens are implemented as the app theme, and Login, Register, Home
+and Profile all have Compose implementations built from their Stitch screens.
+See [Profile screen record](#7-profile-screen-record) and
+[Not done yet](#9-not-done-yet).
 
 ---
 
@@ -303,7 +305,52 @@ from `FitnessAppTheme`; there are no XML layouts.
 
 ---
 
-## 7. Re-fetching the design
+## 7. Profile screen record
+
+The **Profile** screen (`node_12806038488067365266`) is the read-only view opened
+by the account pill in the Home header. Its layout, in top-to-bottom order:
+
+| Element | Stitch | Compose |
+|---|---|---|
+| Crimson header band | `bg-light-primary`, `rounded-b-xl`, page margin | `colorScheme.primary`, 24dp bottom corners, `KineticSpacing.lg` padding |
+| Back button | 44dp circle, `bg-light-primary-container`, `light-on-primary-container/50` border | `Surface` 44dp + `KineticHeaderControl` / `KineticHeaderControlContent` / `KineticHeaderControlBorder` |
+| Edit pill | same control colours, `edit` icon + label | same tokens, `Icons.Filled.Edit` + `profile_edit` |
+| Avatar | 80dp circle, 2dp white ring | 80dp `CircleShape`, 2dp `onPrimary` border, Coil `AsyncImage` or initials |
+| Name | poster-scale uppercase, `light-on-primary` | `displaySmall`, `FontWeight.ExtraBold`, `.uppercase()` |
+| Email | muted body small under the name | `bodyMedium` at 85% `onPrimary` |
+| Metric cards | two bordered cards, `rounded-xl`, `border-2 light-on-surface` | 24dp `RoundedCornerShape`, `surfaceContainerLowest`, 2dp `onSurface` border, `labelMedium` + `displaySmall` values, mono conversion lines underneath |
+| Personal details card | bordered card, icon rows split by `divide-light-outline-variant` | same card treatment, `HorizontalDivider(outlineVariant)` between rows |
+| Log out action | full-width `rounded-full`, `border-2 light-error`, `light-error` label, `logout` icon, uppercase headline | `Surface` pill, `surfaceContainerLowest` + 2dp `error` border, `Icons.AutoMirrored.Filled.Logout`, `headlineMedium`, spinner while signing out |
+
+Deliberate departures from the Stitch HTML, because the API has no such data:
+
+- Stitch shows **Username** and **Date joined**. `/api/profile` returns only
+  `date_of_birth`, `age`, `height`, `height_unit` and `weight`, and the user
+  payload has no `created_at`, so those two rows are not rendered.
+- The **Log Out** pill is implemented as designed: it calls
+  `POST /api/auth/logout` (revoking the bearer token) and clears the stored
+  session, then the route replaces the whole back stack with Login. The revoke is
+  best-effort with a 5-second cap, so an offline device still signs out; the
+  button shows a spinner and ignores repeat taps while it runs.
+- Email appears once in the header identity block and once in the details card, so
+  every row in the card has a real value. Age and a formatted date of birth fill
+  the other rows; absent values show the `profile_value_missing` placeholder.
+- An incomplete or missing profile replaces the cards with a single empty-state
+  card that links to the setup form; the same form backs the **Edit** pill.
+- The metric cards show every supported unit, which the Stitch screen does not:
+  height in the stored unit plus the other two of centimetres, inches and
+  feet-inches, and weight in kilograms plus pounds. The conversion lives in
+  `domain/model/UnitConversion.kt` and is **display-only**, because the API
+  stores `height_unit` as `cm`/`in` and weight in kilograms; the setup form still
+  submits those units.
+
+The screen reads `ProfileUiState.user`, which the repository keeps in sync with
+`GET /api/profile`, so there is no second profile copy. It reloads on every visit
+(`LaunchedEffect`), which is how the page refreshes after the edit form saves.
+
+---
+
+## 8. Re-fetching the design
 
 The Stitch MCP server is registered in `opencode.jsonc` as the `stitch` server.
 If the design changes, pull it again rather than guessing:
@@ -325,16 +372,13 @@ hex values. Token group members have no stable array order — look them up by
 
 ---
 
-## 8. Not done yet
+## 9. Not done yet
 
-- **No screen uses the theme.** `MainActivity` still renders the template
-  greeting. Login and Register exist as Stitch HTML
-  (`download_file` → 15–17 KB each) but have no Compose implementation, no
-  ViewModel and no validation.
-- **No navigation, no data layer, no API client.** Requirement R1's UI and R2–R8
-  are still open (see `AGENTS.md` §3).
-- **No dark-mode or tablet screenshots** of the theme were taken; only the
-  compile was verified.
-- **Icons and imagery** from the designs (logo mark, illustrations) were not
-  exported. Only colours, type, shape and spacing were.
+- **No dark-mode or tablet screenshots** of any screen were taken; only the
+  compile and the JVM tests were verified.
+- **Screens beyond auth, Home and Profile** (workout logging, history,
+  statistics, goals) do not exist yet; requirements R2–R7 and R10 are still open
+  (see `AGENTS.md` §3).
+- **Imagery** from the designs (illustrations, photography) was not exported. The
+  bolt mark is the only drawn asset, and it is a hand-converted vector.
 - `KineticAccent` has no dedicated on-colour, as noted in §1.

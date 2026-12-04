@@ -3,6 +3,7 @@ package com.example.fitnessapp.data.remote.api
 import com.example.fitnessapp.data.remote.dto.AuthResponseDto
 import com.example.fitnessapp.data.remote.dto.GoogleLoginRequestDto
 import com.example.fitnessapp.data.remote.dto.LoginRequestDto
+import com.example.fitnessapp.data.remote.dto.MessageResponseDto
 import com.example.fitnessapp.data.remote.dto.ProfileRequestDto
 import com.example.fitnessapp.data.remote.dto.ProfileResponseDto
 import com.example.fitnessapp.data.remote.dto.RegisterRequestDto
@@ -29,6 +30,11 @@ internal interface FitnessApi {
 
     @GET("api/auth/user")
     suspend fun getCurrentUser(@Header("Authorization") bearerToken: String): Response<UserResponseDto>
+
+    @POST("api/auth/logout")
+    suspend fun logout(
+        @Header("Authorization") bearerToken: String,
+    ): Response<MessageResponseDto>
 
     @GET("api/profile")
     suspend fun getProfile(

@@ -57,7 +57,7 @@ column when a requirement becomes real (not when it is scaffolded).
 
 | # | Requirement (from the brief) | Status |
 |---|------------------------------|--------|
-| R1 | User registration and login inside the app | Partial — backend auth and profile endpoints live; Compose login/register/Google screens call them; token stored in DataStore (plain, Keystore encryption pending §9); splash verifies the stored token via `/api/auth/user`, fetches `/api/profile`, clears the token on 401, and sends users with no complete profile to a date-of-birth/height/weight setup form; still missing in-app email verification/resend, password reset, logout/session UX, and fully verified Google Console/device setup |
+| R1 | User registration and login inside the app | Partial — backend auth and profile endpoints live; Compose login/register/Google screens call them; token stored in DataStore (plain, Keystore encryption pending §9); splash verifies the stored token via `/api/auth/user`, fetches `/api/profile`, clears the token on 401, and sends users with no complete profile to a date-of-birth/height/weight setup form; the Home account pill opens a Stitch-designed read-only profile page that fetches `/api/profile`, links to the same form for edits, and can log out (revokes the token and clears the session); still missing in-app email verification/resend, password reset, and fully verified Google Console/device setup |
 | R2 | Log workouts for **running, cycling, weightlifting** | Not started |
 | R3 | Extend with additional activity types (higher grades) | Not started |
 | R4 | Detailed statistics/analytics per activity and over time | Not started |
@@ -114,7 +114,7 @@ column when a requirement becomes real (not when it is scaffolded).
 | `minSdk` | `24` |
 | Java source/target | `11` |
 | Android SDK | `sdk.dir=D:\sdk` (in `local.properties`, git-ignored) |
-| Tests present | JVM unit tests for auth validation, login/register/profile use cases; instrumented tests are template-only |
+| Tests present | JVM unit tests for auth/profile validation, login/register/profile use cases, unit conversions, profile formatting and `ProfileViewModel` logout; instrumented tests are template-only |
 | Backend | Laravel 13.45 at `D:\Projects\fitness-app-laravel`, MySQL `laravel_fitness_db` |
 | Backend endpoints | auth: `register`, `login`, `google`, `user`, `logout`, `email/verify/{token}`, `email/resend`; profile: `GET /api/profile`, `PUT/PATCH /api/profile` |
 | Agent tooling | `opencode.jsonc` registers the backend's MCP server (`routes`, `db_schema`, `migrations`, `log_tail`, `http_request`, `run_tests`) |
@@ -128,8 +128,15 @@ network error offers retry). After the user check, the app fetches `/api/profile
 and routes users whose date of birth, height, or weight is missing to a KINETIC
 profile setup form that saves through `PUT /api/profile`; successful login/Google
 sign-in uses the same check. Successful login/restore lands on Home; registration
-shows the backend "verify your email" message. Still missing: in-app email
-verification/resend, password reset, logout/session UX, Keystore-backed token
+shows the backend "verify your email" message. The Home account pill opens a
+read-only Profile page (`ui/profile/ProfileScreen.kt`, Stitch `Profile` screen
+`node_12806038488067365266`) that shows the name, email, date of birth, age,
+height and weight from `/api/profile` — height in cm, inches and feet-inches,
+weight in kg and pounds — with an empty state and an **Edit** pill
+that reuses the setup form. The same page ends the session: **Log out** calls
+`POST /api/auth/logout` (best effort, 5-second cap), clears the stored token and
+current user, and replaces the back stack with Login. Still missing: in-app email
+verification/resend, password reset, Keystore-backed token
 storage, and fully verified Google Console/device setup. Treat R2–R7, R10–R16 as
 unimplemented; R1 is partial.
 

@@ -68,6 +68,8 @@ class LoginUseCaseTest {
 
         override suspend fun loginWithGoogle(idToken: String): Outcome<AuthSession> = error("unused")
 
+        override suspend fun logout() = Unit
+
         override suspend fun restoreSession(): Outcome<User> = error("unused")
 
         override suspend fun getProfile(): Outcome<UserProfile?> = error("unused")

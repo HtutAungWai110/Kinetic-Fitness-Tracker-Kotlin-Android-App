@@ -75,6 +75,23 @@
     <string name="profile_unit_in">in</string>
     <string name="profile_submit">Save profile</string>
     <string name="cd_pick_date">Pick your date of birth</string>
+
+    <!-- Profile page -->
+    <string name="profile_edit">Edit</string>
+    <string name="cd_back">Back</string>
+    <string name="profile_section_personal">Personal details</string>
+    <string name="profile_label_age">Age</string>
+    <string name="profile_label_email">Email</string>
+    <string name="profile_label_weight">Weight</string>
+    <string name="profile_unit_kg">kg</string>
+    <string name="profile_unit_lb">lb</string>
+    <string name="profile_height_feet_inches">%1$s ft %2$s in</string>
+    <string name="profile_value_missing">Not set</string>
+    <string name="profile_empty_title">No details yet</string>
+    <string name="profile_empty_body">Add your date of birth, height, and weight so your stats and goals are accurate.</string>
+    <string name="profile_empty_cta">Complete profile</string>
+    <string name="profile_logout">Log out</string>
+    <string name="profile_logging_out">Signing out</string>
     <string name="action_ok">OK</string>
     <string name="action_cancel">Cancel</string>
 
