@@ -170,6 +170,8 @@ private fun RegisterScreen(
                 badgeRotationDegrees = -2f,
                 headline = stringResource(R.string.register_headline),
                 subtitle = stringResource(R.string.register_subtitle),
+                artwork = R.drawable.running,
+                artworkRotationDegrees = 3f,
             )
 
             Column(

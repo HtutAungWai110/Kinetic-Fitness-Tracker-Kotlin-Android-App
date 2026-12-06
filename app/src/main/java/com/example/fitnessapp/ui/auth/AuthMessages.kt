@@ -6,6 +6,8 @@ import com.example.fitnessapp.R
 import com.example.fitnessapp.domain.model.AuthFailure
 import com.example.fitnessapp.domain.model.AuthField
 import com.example.fitnessapp.domain.model.FieldError
+import com.example.fitnessapp.domain.model.GoalField
+import com.example.fitnessapp.domain.model.GoalFieldError
 import com.example.fitnessapp.domain.model.ProfileField
 import com.example.fitnessapp.domain.model.ProfileFieldError
 
@@ -44,6 +46,7 @@ internal fun AuthFailure.bannerMessage(): String = when (this) {
 
     is AuthFailure.InvalidInput -> stringResource(R.string.error_fix_fields)
     is AuthFailure.InvalidProfileInput -> stringResource(R.string.error_fix_fields)
+    is AuthFailure.InvalidGoalInput -> stringResource(R.string.error_fix_fields)
     is AuthFailure.Rejected -> general?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.error_fix_fields)
 
@@ -63,5 +66,23 @@ internal fun AuthFailure.fieldMessage(field: AuthField): String? = when (this) {
 @Composable
 internal fun AuthFailure.profileFieldMessage(field: ProfileField): String? = when (this) {
     is AuthFailure.InvalidProfileInput -> errors[field]?.message()
+    else -> null
+}
+
+@Composable
+internal fun GoalFieldError.message(): String = when (this) {
+    GoalFieldError.DayRequired -> stringResource(R.string.error_goal_day_required)
+    GoalFieldError.DayInvalid -> stringResource(R.string.error_goal_day_invalid)
+    GoalFieldError.DateRequired -> stringResource(R.string.error_goal_date_required)
+    GoalFieldError.DateInvalid -> stringResource(R.string.error_goal_date_invalid)
+    GoalFieldError.TargetRequired -> stringResource(R.string.error_goal_target_required)
+    GoalFieldError.TargetInvalid -> stringResource(R.string.error_goal_target_invalid)
+    GoalFieldError.TargetOutOfRange -> stringResource(R.string.error_goal_target_range)
+}
+
+/** Field-level message for the calorie goal form, when local validation produced one. */
+@Composable
+internal fun AuthFailure.goalFieldMessage(field: GoalField): String? = when (this) {
+    is AuthFailure.InvalidGoalInput -> errors[field]?.message()
     else -> null
 }

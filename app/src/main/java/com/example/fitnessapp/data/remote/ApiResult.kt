@@ -6,7 +6,6 @@ import com.example.fitnessapp.domain.model.AuthField
 import com.example.fitnessapp.domain.model.Outcome
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.Json
 import retrofit2.Response
 
 /**
@@ -16,7 +15,7 @@ import retrofit2.Response
  */
 internal object ApiResult {
 
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = fitnessJson
 
     suspend fun <T, R> run(
         map: (T) -> R,
@@ -34,8 +33,8 @@ internal object ApiResult {
         throw cancellation
     } catch (_: IOException) {
         Outcome.Failure(AuthFailure.Network)
-    } catch (_: Throwable) {
-        Outcome.Failure(AuthFailure.Unexpected(null))
+    } catch (e: Throwable) {
+        Outcome.Failure(AuthFailure.Unexpected(e.message ?: e::class.simpleName))
     }
 
     private fun <T> failure(response: Response<T>): AuthFailure {
@@ -46,16 +45,25 @@ internal object ApiResult {
             response.code() == 403 && error?.code == "email_not_verified" ->
                 AuthFailure.EmailNotVerified(error.message)
 
-            response.code() == 422 -> AuthFailure.Rejected(
-                messages = error?.errors
+            response.code() == 422 -> {
+                val messages = error?.errors
                     ?.mapNotNull { (key, messages) ->
                         fieldFor(key)?.let { it to messages.firstOrNull().orEmpty() }
                     }
                     ?.filter { it.second.isNotBlank() }
                     ?.toMap()
-                    .orEmpty(),
-                general = error?.message,
-            )
+                    .orEmpty()
+                val general = error?.message
+                val firstFieldMessage = error?.errors?.values?.firstOrNull()?.firstOrNull()
+                AuthFailure.Rejected(
+                    messages = messages,
+                    general = when {
+                        messages.isEmpty() && !firstFieldMessage.isNullOrBlank() -> firstFieldMessage
+                        general == "The given data was invalid." && !firstFieldMessage.isNullOrBlank() -> firstFieldMessage
+                        else -> general
+                    },
+                )
+            }
 
             else -> AuthFailure.Unexpected(error?.message)
         }

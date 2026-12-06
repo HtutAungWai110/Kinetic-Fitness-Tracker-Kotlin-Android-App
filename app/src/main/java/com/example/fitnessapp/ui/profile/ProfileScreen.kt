@@ -443,7 +443,7 @@ private fun MetricCard(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+        shadowElevation = 4.dp,
     ) {
         Column(
             modifier = Modifier.padding(KineticSpacing.md),
@@ -512,7 +512,7 @@ private fun PersonalDetails(user: User?, profile: UserProfile) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+        shadowElevation = 4.dp,
     ) {
         Column(modifier = Modifier.padding(KineticSpacing.lg)) {
             Text(
@@ -588,7 +588,7 @@ private fun EmptyProfileCard(onCompleteProfile: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+        shadowElevation = 4.dp,
     ) {
         Column(
             modifier = Modifier.padding(KineticSpacing.lg),

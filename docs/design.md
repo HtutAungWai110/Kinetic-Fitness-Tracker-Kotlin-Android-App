@@ -15,6 +15,7 @@ Compose is recorded so the report can explain it.
 | Login screen | `projects/1908550669535110852/screens/node_17536615744754889215` (390×884) |
 | Register screen | `projects/1908550669535110852/screens/node_15287824797871005998` (390×884) |
 | Home screen | `projects/1908550669535110852/screens/node_2965616225388890324` (390×884) |
+| Calorie Goals screen | `projects/1908550669535110852/screens/node_6797417628644698620` (390×884) |
 | Profile screen | `projects/1908550669535110852/screens/node_12806038488067365266` (390×884) |
 | Fonts | Sofia Sans Condensed, Afacad Flux, Source Code Pro (SIL OFL 1.1) |
 | Implemented in | `app/src/main/java/com/example/fitnessapp/ui/theme/` |
@@ -26,10 +27,10 @@ Positioning, in the design system's own words:
 > condensed display type, crisp high-contrast bands, and tactile Material
 > Expressive surfaces […] The tone is that of a direct, focused coach.
 
-**Status:** the tokens are implemented as the app theme, and Login, Register, Home
-and Profile all have Compose implementations built from their Stitch screens.
-See [Profile screen record](#7-profile-screen-record) and
-[Not done yet](#9-not-done-yet).
+**Status:** the tokens are implemented as the app theme, and Login, Register, Home,
+Calorie Goals and Profile all have Compose implementations built from their Stitch
+screens. See [Home and Calorie Goals](#71-home-and-calorie-goals-screen-records),
+[Profile](#7-profile-screen-record) and [Not done yet](#9-not-done-yet).
 
 ---
 
@@ -350,6 +351,95 @@ The screen reads `ProfileUiState.user`, which the repository keeps in sync with
 
 ---
 
+## 7.1 Home and Calorie Goals screen records
+
+### Home (`node_2965616225388890324`)
+
+The Home screen was redesigned by Stitch to put the calorie target at the centre of
+the page. Its layout, in top-to-bottom order:
+
+| Element | Stitch | Compose |
+|---|---|---|
+| Crimson header band | `bg-light-primary`, `rounded-b-xl`, page margin | `colorScheme.primary`, 24dp bottom corners, `KineticSpacing.lg` padding |
+| Account pill + bell | `bg-light-primary-container`, pill radius, 44dp bell circle | `KineticAccountPill` / `KineticNotificationButton` in `ui/components/KineticChrome.kt` |
+| Brand row | 28dp white bolt circle + `KINETIC` wordmark | `KineticBrandRow` with `painterResource(R.drawable.ic_kinetic_bolt)` |
+| Welcome block | `WELCOME,` + first name, poster scale, muted subtitle | `displaySmall` + `bodyMedium`, first name from the signed-in user |
+| Calorie ring | 112dp ring, 8dp stroke, white progress, `TODAY • 82%` pill | `Canvas` arc in `CalorieRing`; burned count + `/ target kcal` inside |
+| Section heading | `CALORIE GOALS` + `2,450 KCAL BURNED` mono | `headlineMedium` + `KineticTypography.monoMedium` |
+| Goal cards | bordered `rounded-xl` card per tier, percent pill, progress bar, `left` value | 24dp card, 2dp `onSurface` border, `LinearProgress`-style bar, `home_goal_left` / `home_goal_met` |
+| Empty state | no card in the Stitch mock | bordered card with `home_goals_empty_*` copy and a **Set a goal** action |
+
+The ring and cards read `GET /api/analytics/daily?start_date=<today>&end_date=<today>`.
+`total_calories_burned` is the burned value; `days[0].goals[]` supplies every
+resolved tier (`source_type`, `target_calories`, `achieved`). The lowest target is
+the primary goal the ring measures against, and the cards are sorted by target.
+The summary reloads on every `LifecycleResumeEffect`, so a goal created on the
+Calorie Goals page is visible as soon as the user returns.
+
+One contract detail matters for decoding: `goals[].id` is the stored evaluation
+row, and the server sends **`null`** for a date it has not summarised yet (it
+resolves those goals on the fly). The DTO and `ResolvedGoal` therefore treat the
+id as nullable; making it non-null made decoding throw and Home showed a generic
+error on any day without activity. `DailyAnalyticsDecodingTest` pins both shapes.
+
+### Calorie Goals (`node_6797417628644698620`)
+
+| Element | Stitch | Compose |
+|---|---|---|
+| Crimson header band | account pill, bell, brand, `CALORIE GOALS.`, subtitle | same header composition as Home (`GoalsHeader`) |
+| Create action | full-width pill, `add` icon, `Create Calorie Goal` | full-width `Button`, 56dp, `CircleShape`, 2dp `onSurface` border, `Icons.Filled.Add` |
+| Section heading | `Active Goals` + `3 SET` mono | `goals_active_title` + `goals_count` |
+| Goal card | badge + scope line, target in display type, effective date, 40dp edit circle | 24dp card, `GoalTypeBadge`, `GoalFormatting.date`, `Icons.Filled.Edit` circle |
+| Editor | not in the Stitch mock | `ModalBottomSheet`: type chips, weekday chips, date pickers, target field, save, delete |
+
+Deviations from the Stitch mock, and why:
+
+- Stitch titles the list **Active Goals** and only shows rules in force. The app
+  shows **Your goals** and every rule returned by `GET /api/goals`, because a rule
+  scheduled with a future `effective_from` would otherwise disappear and could not
+  be edited or deleted. Each card prints its own effective window.
+- The editor is a `ModalBottomSheet` inside this screen rather than a separate
+  route, so the page keeps its list and the sheet can be dismissed without losing
+  context.
+- The API has no `PUT /api/goals/{id}`. **Edit** therefore saves a replacement and
+  then deletes the old rule (`CalorieGoalsViewModel.save`); **Delete** inside the
+  sheet asks for confirmation first. Daily snapshots already recorded are kept by
+  the backend.
+- Stitch's third bottom-bar destination is **Settings**. The app has no settings
+  screen, so the bar exposes **Profile** instead (see `KineticBottomBar`).
+
+The page reads `GET /api/goals` and writes `POST /api/goals` and
+`DELETE /api/goals/{id}`. Validation mirrors the Laravel rules
+(`calorie_target` 1–50,000, `specific_date` required for a date goal,
+`day_of_week` required for a weekday goal) so obvious mistakes are caught before a
+round trip; server `422` responses still surface as field errors.
+
+### 7.2 Auth header artwork (Login and Register)
+
+Both Stitch auth screens place a poster square beside the headline, inside the
+crimson header. That slot was missing from `KineticAuthHeader`; it now takes an
+optional `artwork` drawable.
+
+| Element | Stitch | Compose |
+|---|---|---|
+| Header headline block | `grid-cols-[1fr_104px]`, headline + subtitle in column 1 | `Row` with `Modifier.weight(1f)` column, `KineticSpacing.md` gap |
+| Poster square | `w-[104px] h-[104px]`, `rounded-lg`, `border-2 light-on-primary-container`, `object-cover`, `bg-light-primary-container` | 104dp, `MaterialTheme.shapes.large` (20dp), 2dp `onPrimaryContainer` border, `ContentScale.Crop`, `primaryContainer` behind |
+| Tilt | Login `-rotate-3`, Register `rotate-3` | `artworkRotationDegrees` = `-3f` / `3f` |
+| Login image | `<img>` placeholder | `R.drawable.sneaker` |
+| Register image | `<img>` placeholder | `R.drawable.running` |
+
+The illustrations are 512×512 prints with a white matte around the crimson panel,
+so the image is zoomed 1.5× inside the clipped square: that crops the matte and
+leaves the artwork edge to edge. They live in `res/drawable-nodpi/` because a
+512px file in `res/drawable/` is treated as mdpi and would be decoded at 1536px
+on a 3× device for a 104dp thumbnail.
+
+Verified on the `emulator-5554` device in light and dark theme: the poster keeps
+its crimson panel against both the light-pink dark header and the crimson light
+header, and the border stays visible in both.
+
+---
+
 ## 8. Re-fetching the design
 
 The Stitch MCP server is registered in `opencode.jsonc` as the `stitch` server.
@@ -374,11 +464,19 @@ hex values. Token group members have no stable array order — look them up by
 
 ## 9. Not done yet
 
-- **No dark-mode or tablet screenshots** of any screen were taken; only the
-  compile and the JVM tests were verified.
-- **Screens beyond auth, Home and Profile** (workout logging, history,
-  statistics, goals) do not exist yet; requirements R2–R7 and R10 are still open
-  (see `AGENTS.md` §3).
+- **No tablet screenshots** were taken. Login and Register were checked on an
+  emulator in light and dark theme; Home, Calorie Goals and Profile were verified
+  by compile, the JVM tests and `lintDebug` only.
+- **Workout logging, history, statistics, reminders and the
+  `RecyclerView` / `FloatingActionButton` / geolocation work** do not exist yet;
+  requirements R2–R4, R6, R7 and R10–R16 remain open. R5 is partial: goal rules
+  and Home progress exist, but there are no achievement notifications or
+  historical goal analytics.
+- **Goal editing is a replace**, not an update, because the API has no update
+  endpoint; a failed delete after a successful create leaves both rules visible
+  until the user removes the stale one.
+- **No offline cache for goals** yet: the Calorie Goals page reads the API on
+  every visit and reports a network failure with a retry action.
 - **Imagery** from the designs (illustrations, photography) was not exported. The
   bolt mark is the only drawn asset, and it is a hand-converted vector.
 - `KineticAccent` has no dedicated on-colour, as noted in §1.

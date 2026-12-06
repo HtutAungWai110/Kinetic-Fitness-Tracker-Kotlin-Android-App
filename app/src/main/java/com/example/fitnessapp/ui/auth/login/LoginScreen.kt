@@ -169,6 +169,8 @@ private fun LoginScreen(
                 badgeRotationDegrees = 2f,
                 headline = stringResource(R.string.login_headline),
                 subtitle = stringResource(R.string.login_subtitle),
+                artwork = R.drawable.sneaker,
+                artworkRotationDegrees = -3f,
             )
 
             Column(

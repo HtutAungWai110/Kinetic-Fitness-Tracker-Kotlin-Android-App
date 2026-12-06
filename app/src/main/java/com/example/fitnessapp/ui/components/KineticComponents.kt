@@ -1,6 +1,7 @@
 package com.example.fitnessapp.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -40,7 +42,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -49,7 +54,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.fitnessapp.ui.theme.KineticSpacing
 
-/** The red poster header shared by Login and Register. */
+/**
+ * The red poster header shared by Login and Register.
+ *
+ * Both Stitch screens put a 104dp poster square beside the headline. [artwork]
+ * is that slot: pass a drawable id and the image is cropped to its printed panel
+ * so no matte shows, then framed and tilted the way the design does it.
+ */
 @Composable
 internal fun KineticAuthHeader(
     badgeText: String,
@@ -57,6 +68,8 @@ internal fun KineticAuthHeader(
     headline: String,
     subtitle: String,
     modifier: Modifier = Modifier,
+    artwork: Int? = null,
+    artworkRotationDegrees: Float = 0f,
 ) {
     Column(
         modifier = modifier
@@ -112,18 +125,79 @@ internal fun KineticAuthHeader(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(KineticSpacing.xs)) {
-            Text(
-                text = headline,
-                style = MaterialTheme.typography.displayMedium,
-                color = MaterialTheme.colorScheme.onPrimary,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(KineticSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(KineticSpacing.xs),
+            ) {
+                Text(
+                    text = headline,
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f),
+                )
+            }
+
+            artwork?.let { drawable ->
+                AuthArtwork(
+                    drawable = drawable,
+                    rotationDegrees = artworkRotationDegrees,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The 104dp poster square from the Stitch auth screens.
+ *
+ * Both illustrations are square prints with a white matte around the crimson
+ * panel, so the image is zoomed 1.5x inside the clipped box: that crops the matte
+ * and leaves the artwork edge to edge. The border sits on its own layer because
+ * a `border` modifier below the image would be painted over by it.
+ */
+@Composable
+private fun AuthArtwork(drawable: Int, rotationDegrees: Float) {
+    val shape = MaterialTheme.shapes.large
+
+    Box(
+        modifier = Modifier
+            .size(104.dp)
+            .rotate(rotationDegrees),
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+        ) {
+            Image(
+                painter = painterResource(drawable),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(scaleX = 1.5f, scaleY = 1.5f),
             )
         }
+
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .border(
+                    width = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = shape,
+                ),
+        )
     }
 }
 

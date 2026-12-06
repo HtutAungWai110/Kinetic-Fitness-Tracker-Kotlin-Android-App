@@ -6,18 +6,29 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.fitnessapp.di.AppContainer
+import com.example.fitnessapp.domain.model.ActivityType
+import com.example.fitnessapp.ui.activity.LogActivityRoute
+import com.example.fitnessapp.ui.activity.LogActivityViewModel
 import com.example.fitnessapp.ui.auth.login.LoginRoute
 import com.example.fitnessapp.ui.auth.login.LoginViewModel
 import com.example.fitnessapp.ui.auth.register.RegisterRoute
 import com.example.fitnessapp.ui.auth.register.RegisterViewModel
 import com.example.fitnessapp.ui.auth.splash.SplashRoute
 import com.example.fitnessapp.ui.auth.splash.SplashViewModel
+import com.example.fitnessapp.ui.goals.CalorieGoalsRoute
+import com.example.fitnessapp.ui.goals.CalorieGoalsViewModel
+import com.example.fitnessapp.ui.history.HistoryRoute
+import com.example.fitnessapp.ui.history.HistoryViewModel
 import com.example.fitnessapp.ui.home.HomeRoute
 import com.example.fitnessapp.ui.home.HomeViewModel
+import com.example.fitnessapp.ui.routine.RoutinePersonalizationRoute
+import com.example.fitnessapp.ui.routine.RoutinePersonalizationViewModel
 import com.example.fitnessapp.ui.profile.ProfileRoute
 import com.example.fitnessapp.ui.profile.ProfileSetupRoute
 import com.example.fitnessapp.ui.profile.ProfileSetupViewModel
 import com.example.fitnessapp.ui.profile.ProfileViewModel
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 
 internal object Routes {
     const val SPLASH = "splash"
@@ -25,7 +36,13 @@ internal object Routes {
     const val REGISTER = "register"
     const val PROFILE_SETUP = "profile_setup"
     const val PROFILE = "profile"
+    const val CALORIE_GOALS = "calorie_goals"
+    const val HISTORY = "history"
+    const val ROUTINE = "routine_personalization"
+    const val LOG_ACTIVITY = "log_activity/{type}"
     const val HOME = "home"
+
+    fun logActivity(type: String): String = "log_activity/$type"
 }
 
 /**
@@ -148,11 +165,127 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
 
         composable(Routes.HOME) {
             val viewModel: HomeViewModel = viewModel(
-                factory = HomeViewModel.factory(appContainer.authRepository),
+                factory = HomeViewModel.factory(
+                    appContainer.authRepository,
+                    appContainer.getDailyCaloriesUseCase,
+                    appContainer.getRoutineItemsUseCase,
+                    appContainer.createRoutineItemUseCase,
+                    appContainer.createActivityUseCase,
+                    appContainer.deleteActivityUseCase,
+                    appContainer.routineCompletionStore,
+                ),
             )
             HomeRoute(
                 viewModel = viewModel,
                 onProfileClick = { navController.navigate(Routes.PROFILE) },
+                onGoalsClick = {
+                    navController.navigate(Routes.CALORIE_GOALS) {
+                        launchSingleTop = true
+                    }
+                },
+                onHistoryClick = {
+                    navController.navigate(Routes.HISTORY) {
+                        launchSingleTop = true
+                    }
+                },
+                onActivityClick = { type ->
+                    navController.navigate(Routes.logActivity(type.wireValue)) {
+                        launchSingleTop = true
+                    }
+                },
+                onPersonalizeClick = {
+                    navController.navigate(Routes.ROUTINE) { launchSingleTop = true }
+                },
+            )
+        }
+
+        composable(
+            route = Routes.LOG_ACTIVITY,
+            arguments = listOf(navArgument("type") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val type = ActivityType.fromWire(backStackEntry.arguments?.getString("type"))
+                ?: ActivityType.Walking
+            val viewModel: LogActivityViewModel = viewModel(
+                factory = LogActivityViewModel.factory(
+                    appContainer.createActivityUseCase,
+                    type,
+                ),
+            )
+            LogActivityRoute(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onLogged = {
+                    navController.popBackStack(Routes.HOME, inclusive = false)
+                },
+            )
+        }
+
+        composable(Routes.CALORIE_GOALS) {
+            val viewModel: CalorieGoalsViewModel = viewModel(
+                factory = CalorieGoalsViewModel.factory(
+                    getCalorieGoalsUseCase = appContainer.getCalorieGoalsUseCase,
+                    createCalorieGoalUseCase = appContainer.createCalorieGoalUseCase,
+                    updateCalorieGoalUseCase = appContainer.updateCalorieGoalUseCase,
+                    deleteCalorieGoalUseCase = appContainer.deleteCalorieGoalUseCase,
+                    authRepository = appContainer.authRepository,
+                ),
+            )
+            CalorieGoalsRoute(
+                viewModel = viewModel,
+                onHome = {
+                    navController.popBackStack(Routes.HOME, inclusive = false)
+                },
+                onPersonalize = {
+                    navController.navigate(Routes.ROUTINE) { launchSingleTop = true }
+                },
+                onHistory = {
+                    navController.navigate(Routes.HISTORY) {
+                        launchSingleTop = true
+                    }
+                },
+                onProfile = { navController.navigate(Routes.PROFILE) },
+            )
+        }
+
+        composable(Routes.ROUTINE) {
+            val viewModel: RoutinePersonalizationViewModel = viewModel(
+                factory = RoutinePersonalizationViewModel.factory(
+                    appContainer.authRepository,
+                    appContainer.getDailyCaloriesUseCase,
+                    appContainer.getRoutineItemsUseCase,
+                    appContainer.createRoutineItemUseCase,
+                    appContainer.updateRoutineItemUseCase,
+                    appContainer.deleteRoutineItemUseCase,
+                ),
+            )
+            RoutinePersonalizationRoute(
+                onHome = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                onHistory = { navController.navigate(Routes.HISTORY) { launchSingleTop = true } },
+                onGoals = { navController.navigate(Routes.CALORIE_GOALS) { launchSingleTop = true } },
+                onProfile = { navController.navigate(Routes.PROFILE) },
+                viewModel = viewModel,
+            )
+        }
+
+        composable(Routes.HISTORY) {
+            val viewModel: HistoryViewModel = viewModel(
+                factory = HistoryViewModel.factory(
+                    appContainer.getDailyCaloriesUseCase,
+                    appContainer.deleteActivityUseCase,
+                    appContainer.routineCompletionStore,
+                ),
+            )
+            HistoryRoute(
+                viewModel = viewModel,
+                onHome = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                onPersonalize = { navController.navigate(Routes.ROUTINE) { launchSingleTop = true } },
+                onGoals = {
+                    navController.navigate(Routes.CALORIE_GOALS) {
+                        launchSingleTop = true
+                    }
+                },
+                onProfile = { navController.navigate(Routes.PROFILE) },
+                onLogActivity = { navController.popBackStack(Routes.HOME, inclusive = false) },
             )
         }
 

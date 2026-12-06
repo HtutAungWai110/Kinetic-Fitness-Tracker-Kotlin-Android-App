@@ -48,6 +48,11 @@ sealed interface AuthFailure {
         val errors: Map<ProfileField, ProfileFieldError>,
     ) : AuthFailure
 
+    /** Rejected locally while validating the calorie goal form. */
+    data class InvalidGoalInput(
+        val errors: Map<GoalField, GoalFieldError>,
+    ) : AuthFailure
+
     data class Rejected(
         val messages: Map<AuthField, String>,
         val general: String?,

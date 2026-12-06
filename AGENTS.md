@@ -61,11 +61,11 @@ column when a requirement becomes real (not when it is scaffolded).
 | R2 | Log workouts for **running, cycling, weightlifting** | Not started |
 | R3 | Extend with additional activity types (higher grades) | Not started |
 | R4 | Detailed statistics/analytics per activity and over time | Not started |
-| R5 | Set fitness goals and monitor progress | Not started |
+| R5 | Set fitness goals and monitor progress | Partial — calorie goal rules (daily, weekday, specific date) via `/api/goals`, a redesigned Home with today's burned calories, a progress ring and per-tier goal cards, and a Calorie Goals page that creates, replaces and deletes rules; still missing achievement notifications and historical goal analytics |
 | R6 | Offline logging, then sync when connectivity returns | Not started |
 | R7 | Notifications: reminders to log activity, progress/achievements | Not started |
-| R8 | Touch-first, visually appealing, seamless navigation | Partial — KINETIC theme (colour, type, shape, spacing) applied; auth screens and Navigation Compose wired; full app shell/navigation and broader touch polish still pending |
-| R9 | **MySQL** database via a **PHP** web service (all user data) | Partial — Laravel 13 API + MySQL live for auth and profile; workout/goal/stats endpoints missing |
+| R8 | Touch-first, visually appealing, seamless navigation | Partial — KINETIC theme (colour, type, shape, spacing) applied; auth screens, Home, Calorie Goals, Profile and Navigation Compose wired, including a three-tab bottom bar; broader touch polish and the rest of the app shell still pending |
+| R9 | **MySQL** database via a **PHP** web service (all user data) | Partial — Laravel 13 API + MySQL live for auth, profile, calorie goals and daily analytics; workout/stats endpoints missing |
 | R10 | Use **RecyclerView**, **FloatingActionButton**, **Geolocation** | Not started |
 | R11 | OOP: **three (3)** documented uses of inheritance | Not started |
 | R12 | Report Task 1: scope/position of mobile apps, multi-platform | Not started |
@@ -114,9 +114,9 @@ column when a requirement becomes real (not when it is scaffolded).
 | `minSdk` | `24` |
 | Java source/target | `11` |
 | Android SDK | `sdk.dir=D:\sdk` (in `local.properties`, git-ignored) |
-| Tests present | JVM unit tests for auth/profile validation, login/register/profile use cases, unit conversions, profile formatting and `ProfileViewModel` logout; instrumented tests are template-only |
+| Tests present | JVM unit tests for auth/profile validation, login/register/profile use cases, unit conversions, profile formatting, `ProfileViewModel` logout, goal date helpers, create-goal validation, the Home summary ViewModel and the Calorie Goals ViewModel (create, replace, delete, failures); instrumented tests are template-only |
 | Backend | Laravel 13.45 at `D:\Projects\fitness-app-laravel`, MySQL `laravel_fitness_db` |
-| Backend endpoints | auth: `register`, `login`, `google`, `user`, `logout`, `email/verify/{token}`, `email/resend`; profile: `GET /api/profile`, `PUT/PATCH /api/profile` |
+| Backend endpoints | auth: `register`, `login`, `google`, `user`, `logout`, `email/verify/{token}`, `email/resend`; profile: `GET /api/profile`, `PUT/PATCH /api/profile`; goals: `GET/POST /api/goals`, `DELETE /api/goals/{id}`; analytics: `GET /api/analytics/daily` |
 | Agent tooling | `opencode.jsonc` registers the backend's MCP server (`routes`, `db_schema`, `migrations`, `log_tail`, `http_request`, `run_tests`) |
 | Git | repository on `main`, remote `origin` = `https://github.com/HtutAungWai110/Kinetic-Fitness-Tracker-Kotlin-Android-App.git` |
 
@@ -135,10 +135,18 @@ height and weight from `/api/profile` — height in cm, inches and feet-inches,
 weight in kg and pounds — with an empty state and an **Edit** pill
 that reuses the setup form. The same page ends the session: **Log out** calls
 `POST /api/auth/logout` (best effort, 5-second cap), clears the stored token and
-current user, and replaces the back stack with Login. Still missing: in-app email
-verification/resend, password reset, Keystore-backed token
-storage, and fully verified Google Console/device setup. Treat R2–R7, R10–R16 as
-unimplemented; R1 is partial.
+current user, and replaces the back stack with Login. Home was redesigned from
+Stitch `node_2965616225388890324`: it shows the account pill, a calorie ring for
+today's burn against the lowest resolved goal, and a card per resolved tier,
+reading `GET /api/analytics/daily` and reloading on resume. The three-tab bottom
+bar opens the new Calorie Goals page (`ui/goals/`, Stitch
+`node_6797417628644698620`), which lists every rule from `GET /api/goals` and
+creates or replaces rules through a bottom sheet (`POST /api/goals`); **Edit** is a
+create-then-delete because the API has no update endpoint, and **Delete** asks for
+confirmation. Still missing: in-app email verification/resend, password reset,
+Keystore-backed token storage, fully verified Google Console/device setup, goal
+notifications and goal history. Treat R2–R4, R6, R7, R10–R16 as unimplemented;
+R1 and R5 are partial.
 
 ---
 

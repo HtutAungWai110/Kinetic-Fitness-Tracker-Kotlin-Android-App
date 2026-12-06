@@ -12,6 +12,7 @@ The visual identity is **KINETIC**, a bold, high-contrast fitness design system 
 - Email + password **registration** and **login** against the Laravel API.
 - **Google Sign-In** using Android Credential Manager, with a legacy Google Sign-In intent fallback for devices/emulators where Credential Manager is unavailable.
 - **Persistent sessions**: the Sanctum bearer token is stored in DataStore, and the app verifies it against `GET /api/auth/user` on every launch.
+- **Poster header artwork**: Login and Register use the Stitch header slot — a 104dp tilted, bordered square — with `sneaker.jpg` on Login and `running.jpg` on Register.
 - **Profile onboarding**: after the user check the app calls `GET /api/profile`; users with no date of birth, height, or weight are sent to a KINETIC profile form that saves through `PUT /api/profile`. The same check runs after email and Google sign-in.
 - **Splash bootstrap**: valid session and complete profile → Home, missing profile → profile setup, missing/invalid token → Login, network failure → retry screen.
 - **Log out** from the profile page: revokes the token with `POST /api/auth/logout` (best-effort, 5-second cap) and always clears the local session, then returns to Login with the back stack cleared.
@@ -19,9 +20,21 @@ The visual identity is **KINETIC**, a bold, high-contrast fitness design system 
 - Client-side validation with field-level errors and server error mapping.
 
 ### Home
-- KINETIC **split-poster header** matching the Stitch design.
+- KINETIC **split-poster header** matching the redesigned Stitch Home screen.
 - Account pill showing the real signed-in user's **avatar, name, and email** (Coil, with initials fallback). Tapping it opens the profile page.
 - Personalized `WELCOME, <FIRST NAME>.` headline and a notification bell in the header.
+- **Calorie ring** showing today's burned calories against the lowest resolved goal, with a `TODAY • %` badge.
+- **Goal cards** for every resolved tier (specific date, weekday, daily), each with a progress bar, `burned / target` ratio and remaining calories.
+- Data comes from `GET /api/analytics/daily?start_date=<today>&end_date=<today>` and reloads whenever the screen resumes.
+- Three-tab bottom bar: **Home**, **Calorie goal**, **Profile**.
+
+### Calorie Goals
+- New page built from the Stitch `Calorie Goals` screen: crimson header, brand row, and a full-width **Create calorie goal** action.
+- Lists every rule returned by `GET /api/goals` with its type badge, scope (`Every Thu`, `Every day`, or a date), target, and effective window.
+- **Create** opens a bottom sheet with type chips, weekday chips, date pickers, a calorie target field, and validation that mirrors the Laravel request rules.
+- **Edit** reopens the same sheet prefilled. Because the API has no update endpoint, saving a replacement creates the new rule and deletes the old one.
+- **Delete** lives inside the sheet and asks for confirmation first.
+- An empty state and a retry action cover the no-goals and network-failure cases.
 
 ### Profile
 - Read-only page built from the Stitch `Profile` screen: crimson header band, back button, **Edit** pill, avatar/name/email identity block, and the body and personal-detail cards.
@@ -31,7 +44,7 @@ The visual identity is **KINETIC**, a bold, high-contrast fitness design system 
 - A **Log out** pill in the Stitch destructive style ends the session, shows a spinner while it runs, and lands on Login.
 
 ### Not implemented yet
-Workout logging, statistics, fitness goals, offline sync, reminders, and the required `RecyclerView` / `FloatingActionButton` / geolocation work are still to be built. See [Requirement status](#requirement-status).
+Workout logging, statistics, offline sync, reminders, and the required `RecyclerView` / `FloatingActionButton` / geolocation work are still to be built. Fitness goals are partially implemented (rules and Home progress); goal notifications and historical goal analytics are not. See [Requirement status](#requirement-status).
 
 ---
 
@@ -73,7 +86,8 @@ app/src/main/java/com/example/fitnessapp/
     ├── navigation/           # routes + NavHost
     ├── components/           # shared composables
     ├── auth/                 # login, register, Google, splash
-    ├── home/                 # KINETIC home screen
+    ├── home/                 # KINETIC home screen with calorie ring
+    ├── goals/                # calorie goal list + create/edit sheet
     └── profile/              # profile setup form + read-only profile page
 ```
 
@@ -100,6 +114,10 @@ Endpoints used by the app:
 | `GET` | `/api/auth/user` | Verify the stored token and return the current user |
 | `GET` | `/api/profile` | Read date of birth, height, and weight |
 | `PUT` | `/api/profile` | Create or update the profile |
+| `GET` | `/api/goals` | List calorie goal rules |
+| `POST` | `/api/goals` | Create a calorie goal rule |
+| `DELETE` | `/api/goals/{id}` | Delete a calorie goal rule |
+| `GET` | `/api/analytics/daily?start_date&end_date` | Daily burn total and resolved goals |
 
 The backend also exposes email verification/resend endpoints that the app does not call yet.
 
@@ -171,7 +189,7 @@ Cleartext HTTP is enabled **only in the debug build**. Release builds require HT
 .\gradlew.bat connectedDebugAndroidTest   # requires an emulator/device
 ```
 
-Unit tests cover authentication and profile validation, the login/register/profile use cases, and profile value formatting plus unit conversions. Instrumented tests are still template-only.
+Unit tests cover authentication and profile validation, the login/register/profile use cases, goal date helpers and the create-goal validation, the Home summary mapping, the Calorie Goals ViewModel (create, replace, delete, failures), and profile value formatting plus unit conversions. Instrumented tests are still template-only.
 
 ---
 
@@ -199,11 +217,11 @@ Based on the assignment brief and the project's `AGENTS.md` traceability table.
 | R2 | Log running, cycling, weightlifting workouts | Not started |
 | R3 | Additional activity types | Not started |
 | R4 | Statistics and analytics | Not started |
-| R5 | Fitness goals and progress | Not started |
+| R5 | Fitness goals and progress | Partial — calorie goal rules (daily, weekday, specific date), Home progress ring and goal cards, create/edit/delete; no achievement notifications or historical goal analytics |
 | R6 | Offline logging and sync | Not started |
 | R7 | Notifications and reminders | Not started |
-| R8 | Touch-first, visually appealing, seamless navigation | Partial — KINETIC theme, auth flow and Home built |
-| R9 | MySQL via a PHP web service | Partial — Laravel + MySQL live for auth and profile; workout/goal/stats endpoints missing |
+| R8 | Touch-first, visually appealing, seamless navigation | Partial — KINETIC theme, auth flow, Home, Calorie Goals and Profile built |
+| R9 | MySQL via a PHP web service | Partial — Laravel + MySQL live for auth, profile, calorie goals and daily analytics; workout/stats endpoints missing |
 | R10 | RecyclerView, FloatingActionButton, geolocation | Not started |
 | R11 | Three documented uses of inheritance | Not started |
 | R12–R16 | Written report tasks | Not started |
@@ -213,7 +231,9 @@ Based on the assignment brief and the project's `AGENTS.md` traceability table.
 ## Known limitations
 
 - Session token is stored in **plain DataStore**; Keystore-backed encryption is still to be added before release.
-- The Home notification bell and future activity content are placeholders; the bell has no screen behind it yet.
+- The Home notification bell is a placeholder; it has no screen behind it yet.
+- Calorie goal **editing is a replace** (create the new rule, then delete the old one) because the API has no update endpoint. A failed delete after a successful create leaves both rules visible until the stale one is removed.
+- Calorie goals have **no offline cache** yet: the page reads the API on every visit and shows a retry action on network failure.
 - The profile page is read-only apart from the setup form; the Stitch design's username and join date are not implemented because the API exposes no such data.
 - Google Sign-In configuration is environment-specific (OAuth client, SHA-1, test account).
 - No Room database or offline sync yet — the Laravel API is the source of truth.

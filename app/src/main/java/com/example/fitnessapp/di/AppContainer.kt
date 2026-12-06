@@ -2,16 +2,34 @@ package com.example.fitnessapp.di
 
 import android.content.Context
 import com.example.fitnessapp.BuildConfig
+import com.example.fitnessapp.data.local.RoutineCompletionStore
 import com.example.fitnessapp.data.local.SessionStore
 import com.example.fitnessapp.data.remote.api.FitnessApi
+import com.example.fitnessapp.data.remote.fitnessJson
+import com.example.fitnessapp.data.repository.DefaultActivityRepository
 import com.example.fitnessapp.data.repository.DefaultAuthRepository
+import com.example.fitnessapp.data.repository.DefaultGoalRepository
+import com.example.fitnessapp.data.repository.DefaultRoutineRepository
+import com.example.fitnessapp.domain.repository.ActivityRepository
 import com.example.fitnessapp.domain.repository.AuthRepository
+import com.example.fitnessapp.domain.repository.GoalRepository
+import com.example.fitnessapp.domain.repository.RoutineRepository
+import com.example.fitnessapp.domain.usecase.CreateActivityUseCase
+import com.example.fitnessapp.domain.usecase.DeleteActivityUseCase
+import com.example.fitnessapp.domain.usecase.CreateCalorieGoalUseCase
+import com.example.fitnessapp.domain.usecase.CreateRoutineItemUseCase
+import com.example.fitnessapp.domain.usecase.DeleteRoutineItemUseCase
+import com.example.fitnessapp.domain.usecase.DeleteCalorieGoalUseCase
+import com.example.fitnessapp.domain.usecase.GetCalorieGoalsUseCase
+import com.example.fitnessapp.domain.usecase.GetDailyCaloriesUseCase
+import com.example.fitnessapp.domain.usecase.GetRoutineItemsUseCase
 import com.example.fitnessapp.domain.usecase.GoogleLoginUseCase
 import com.example.fitnessapp.domain.usecase.LoginUseCase
 import com.example.fitnessapp.domain.usecase.RegisterUseCase
 import com.example.fitnessapp.domain.usecase.RestoreSessionUseCase
+import com.example.fitnessapp.domain.usecase.UpdateCalorieGoalUseCase
 import com.example.fitnessapp.domain.usecase.UpdateProfileUseCase
-import kotlinx.serialization.json.Json
+import com.example.fitnessapp.domain.usecase.UpdateRoutineItemUseCase
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -25,21 +43,33 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
  * [com.example.fitnessapp.FitnessApplication] so screens never construct their
  * own network or storage objects.
  */
-interface AppContainer {
+internal interface AppContainer {
     val authRepository: AuthRepository
+    val goalRepository: GoalRepository
+    val activityRepository: ActivityRepository
+    val routineRepository: RoutineRepository
+    val routineCompletionStore: RoutineCompletionStore
     val loginUseCase: LoginUseCase
     val registerUseCase: RegisterUseCase
     val googleLoginUseCase: GoogleLoginUseCase
     val restoreSessionUseCase: RestoreSessionUseCase
     val updateProfileUseCase: UpdateProfileUseCase
+    val getCalorieGoalsUseCase: GetCalorieGoalsUseCase
+    val createCalorieGoalUseCase: CreateCalorieGoalUseCase
+    val updateCalorieGoalUseCase: UpdateCalorieGoalUseCase
+    val deleteCalorieGoalUseCase: DeleteCalorieGoalUseCase
+    val getDailyCaloriesUseCase: GetDailyCaloriesUseCase
+    val createActivityUseCase: CreateActivityUseCase
+    val deleteActivityUseCase: DeleteActivityUseCase
+    val getRoutineItemsUseCase: GetRoutineItemsUseCase
+    val createRoutineItemUseCase: CreateRoutineItemUseCase
+    val updateRoutineItemUseCase: UpdateRoutineItemUseCase
+    val deleteRoutineItemUseCase: DeleteRoutineItemUseCase
 }
 
 internal class DefaultAppContainer(context: Context) : AppContainer {
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-        explicitNulls = false
-    }
+    private val json = fitnessJson
 
     private val okHttpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
@@ -66,8 +96,16 @@ internal class DefaultAppContainer(context: Context) : AppContainer {
     private val api: FitnessApi = retrofit.create(FitnessApi::class.java)
 
     private val sessionStore = SessionStore(context.applicationContext)
+    override val routineCompletionStore: RoutineCompletionStore =
+        RoutineCompletionStore(context.applicationContext)
 
     override val authRepository: AuthRepository = DefaultAuthRepository(api, sessionStore)
+
+    override val goalRepository: GoalRepository = DefaultGoalRepository(api, sessionStore)
+
+    override val activityRepository: ActivityRepository = DefaultActivityRepository(api, sessionStore)
+
+    override val routineRepository: RoutineRepository = DefaultRoutineRepository(api, sessionStore)
 
     override val loginUseCase: LoginUseCase = LoginUseCase(authRepository)
 
@@ -78,4 +116,37 @@ internal class DefaultAppContainer(context: Context) : AppContainer {
     override val restoreSessionUseCase: RestoreSessionUseCase = RestoreSessionUseCase(authRepository)
 
     override val updateProfileUseCase: UpdateProfileUseCase = UpdateProfileUseCase(authRepository)
+
+    override val getCalorieGoalsUseCase: GetCalorieGoalsUseCase =
+        GetCalorieGoalsUseCase(goalRepository)
+
+    override val createCalorieGoalUseCase: CreateCalorieGoalUseCase =
+        CreateCalorieGoalUseCase(goalRepository)
+
+    override val updateCalorieGoalUseCase: UpdateCalorieGoalUseCase =
+        UpdateCalorieGoalUseCase(goalRepository)
+
+    override val deleteCalorieGoalUseCase: DeleteCalorieGoalUseCase =
+        DeleteCalorieGoalUseCase(goalRepository)
+
+    override val getDailyCaloriesUseCase: GetDailyCaloriesUseCase =
+        GetDailyCaloriesUseCase(goalRepository)
+
+    override val createActivityUseCase: CreateActivityUseCase =
+        CreateActivityUseCase(activityRepository)
+
+    override val deleteActivityUseCase: DeleteActivityUseCase =
+        DeleteActivityUseCase(activityRepository)
+
+    override val getRoutineItemsUseCase: GetRoutineItemsUseCase =
+        GetRoutineItemsUseCase(routineRepository)
+
+    override val createRoutineItemUseCase: CreateRoutineItemUseCase =
+        CreateRoutineItemUseCase(routineRepository)
+
+    override val updateRoutineItemUseCase: UpdateRoutineItemUseCase =
+        UpdateRoutineItemUseCase(routineRepository)
+
+    override val deleteRoutineItemUseCase: DeleteRoutineItemUseCase =
+        DeleteRoutineItemUseCase(routineRepository)
 }
