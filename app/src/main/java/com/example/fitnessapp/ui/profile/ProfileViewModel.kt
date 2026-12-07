@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.fitnessapp.domain.model.Outcome
 import com.example.fitnessapp.domain.repository.AuthRepository
+import com.example.fitnessapp.domain.repository.NotificationRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
  */
 internal class ProfileViewModel(
     private val authRepository: AuthRepository,
+    private val notificationRepository: NotificationRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -70,17 +72,22 @@ internal class ProfileViewModel(
         _uiState.update { it.copy(isLoggingOut = true) }
 
         viewModelScope.launch {
+            notificationRepository.unregisterPushToken()
             authRepository.logout()
+            notificationRepository.clearCache()
             _effects.send(ProfileEffect.LoggedOut)
         }
     }
 
     companion object {
-        fun factory(authRepository: AuthRepository): ViewModelProvider.Factory =
+        fun factory(
+            authRepository: AuthRepository,
+            notificationRepository: NotificationRepository,
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    ProfileViewModel(authRepository) as T
+                    ProfileViewModel(authRepository, notificationRepository) as T
             }
     }
 }

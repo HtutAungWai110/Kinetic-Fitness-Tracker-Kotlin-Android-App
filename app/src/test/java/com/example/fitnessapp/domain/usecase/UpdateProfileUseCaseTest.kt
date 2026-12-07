@@ -144,6 +144,14 @@ class UpdateProfileUseCaseTest {
             )
         }
 
+        override suspend fun forgotPassword(email: String): Outcome<String> = error("unused")
+
+        override suspend fun verifyResetCode(email: String, code: String): Outcome<String> = error("unused")
+
+        override suspend fun resetPassword(email: String, code: String, password: String, passwordConfirmation: String): Outcome<String> = error("unused")
+
+        override suspend fun changePassword(currentPassword: String, password: String, passwordConfirmation: String): Outcome<String> = error("unused")
+
         override fun observeSessionToken(): Flow<String?> = emptyFlow()
 
         override fun observeCurrentUser(): Flow<User?> = emptyFlow()

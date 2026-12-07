@@ -12,6 +12,7 @@ import com.example.fitnessapp.domain.model.NewRoutineItem
 import com.example.fitnessapp.domain.model.Outcome
 import com.example.fitnessapp.domain.model.RoutineItem
 import com.example.fitnessapp.domain.repository.AuthRepository
+import com.example.fitnessapp.domain.repository.NotificationRepository
 import com.example.fitnessapp.domain.usecase.CreateActivityUseCase
 import com.example.fitnessapp.domain.usecase.CreateRoutineItemUseCase
 import com.example.fitnessapp.domain.usecase.DeleteActivityUseCase
@@ -34,6 +35,7 @@ internal class HomeViewModel(
     private val createActivityUseCase: CreateActivityUseCase,
     private val deleteActivityUseCase: DeleteActivityUseCase,
     private val routineCompletionStore: RoutineCompletionStore,
+    private val notificationRepository: NotificationRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -48,6 +50,13 @@ internal class HomeViewModel(
                 _uiState.update { it.copy(user = user) }
             }
         }
+        viewModelScope.launch {
+            notificationRepository.observeUnreadCount().collect { count ->
+                _uiState.update { it.copy(unreadNotifications = count) }
+            }
+        }
+        // Populate the badge from the server; the cache renders meanwhile.
+        viewModelScope.launch { notificationRepository.refresh() }
     }
 
     fun reload() {
@@ -234,6 +243,7 @@ internal class HomeViewModel(
             createActivityUseCase: CreateActivityUseCase,
             deleteActivityUseCase: DeleteActivityUseCase,
             routineCompletionStore: RoutineCompletionStore,
+            notificationRepository: NotificationRepository,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
@@ -245,6 +255,7 @@ internal class HomeViewModel(
                     createActivityUseCase,
                     deleteActivityUseCase,
                     routineCompletionStore,
+                    notificationRepository,
                 ) as T
         }
     }

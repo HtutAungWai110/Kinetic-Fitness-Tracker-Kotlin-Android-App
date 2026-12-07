@@ -11,6 +11,10 @@ import com.example.fitnessapp.ui.activity.LogActivityRoute
 import com.example.fitnessapp.ui.activity.LogActivityViewModel
 import com.example.fitnessapp.ui.auth.login.LoginRoute
 import com.example.fitnessapp.ui.auth.login.LoginViewModel
+import com.example.fitnessapp.ui.auth.password.ChangePasswordRoute
+import com.example.fitnessapp.ui.auth.password.ChangePasswordViewModel
+import com.example.fitnessapp.ui.auth.password.ForgotPasswordRoute
+import com.example.fitnessapp.ui.auth.password.ForgotPasswordViewModel
 import com.example.fitnessapp.ui.auth.register.RegisterRoute
 import com.example.fitnessapp.ui.auth.register.RegisterViewModel
 import com.example.fitnessapp.ui.auth.splash.SplashRoute
@@ -21,6 +25,8 @@ import com.example.fitnessapp.ui.history.HistoryRoute
 import com.example.fitnessapp.ui.history.HistoryViewModel
 import com.example.fitnessapp.ui.home.HomeRoute
 import com.example.fitnessapp.ui.home.HomeViewModel
+import com.example.fitnessapp.ui.notifications.NotificationsRoute
+import com.example.fitnessapp.ui.notifications.NotificationsViewModel
 import com.example.fitnessapp.ui.routine.RoutinePersonalizationRoute
 import com.example.fitnessapp.ui.routine.RoutinePersonalizationViewModel
 import com.example.fitnessapp.ui.profile.ProfileRoute
@@ -36,6 +42,9 @@ internal object Routes {
     const val REGISTER = "register"
     const val PROFILE_SETUP = "profile_setup"
     const val PROFILE = "profile"
+    const val NOTIFICATIONS = "notifications"
+    const val CHANGE_PASSWORD = "change_password"
+    const val FORGOT_PASSWORD = "forgot_password?email={email}"
     const val CALORIE_GOALS = "calorie_goals"
     const val HISTORY = "history"
     const val ROUTINE = "routine_personalization"
@@ -43,6 +52,8 @@ internal object Routes {
     const val HOME = "home"
 
     fun logActivity(type: String): String = "log_activity/$type"
+    fun forgotPassword(email: String? = null): String =
+        "forgot_password?email=${android.net.Uri.encode(email.orEmpty())}"
 }
 
 /**
@@ -107,6 +118,7 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
                     }
                 },
                 onNavigateToRegister = { navController.navigate(Routes.REGISTER) },
+                onForgotPassword = { navController.navigate(Routes.forgotPassword()) },
             )
         }
 
@@ -173,11 +185,13 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
                     appContainer.createActivityUseCase,
                     appContainer.deleteActivityUseCase,
                     appContainer.routineCompletionStore,
+                    appContainer.notificationRepository,
                 ),
             )
             HomeRoute(
                 viewModel = viewModel,
                 onProfileClick = { navController.navigate(Routes.PROFILE) },
+                onNotificationsClick = { navController.navigate(Routes.NOTIFICATIONS) },
                 onGoalsClick = {
                     navController.navigate(Routes.CALORIE_GOALS) {
                         launchSingleTop = true
@@ -289,9 +303,62 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
             )
         }
 
+        composable(Routes.NOTIFICATIONS) {
+            val viewModel: NotificationsViewModel = viewModel(
+                factory = NotificationsViewModel.factory(appContainer.notificationRepository),
+            )
+            NotificationsRoute(
+                onBack = { navController.popBackStack() },
+                viewModel = viewModel,
+            )
+        }
+
+        composable(Routes.CHANGE_PASSWORD) {
+            val viewModel: ChangePasswordViewModel = viewModel(
+                factory = ChangePasswordViewModel.factory(appContainer.changePasswordUseCase),
+            )
+            ChangePasswordRoute(
+                onBack = { navController.popBackStack() },
+                onForgotPassword = { navController.navigate(Routes.forgotPassword()) },
+                viewModel = viewModel,
+            )
+        }
+
+        composable(
+            route = Routes.FORGOT_PASSWORD,
+            arguments = listOf(
+                navArgument("email") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { backStackEntry ->
+            val email = backStackEntry.arguments?.getString("email").takeUnless { it.isNullOrBlank() }
+            val viewModel: ForgotPasswordViewModel = viewModel(
+                factory = ForgotPasswordViewModel.factory(
+                    initialEmail = email,
+                    authRepository = appContainer.authRepository,
+                    forgotPasswordUseCase = appContainer.forgotPasswordUseCase,
+                    verifyResetCodeUseCase = appContainer.verifyResetCodeUseCase,
+                    resetPasswordUseCase = appContainer.resetPasswordUseCase,
+                ),
+            )
+            ForgotPasswordRoute(
+                onBack = { navController.popBackStack() },
+                onDone = {
+                    val wentToLogin = navController.popBackStack(Routes.LOGIN, inclusive = false)
+                    if (!wentToLogin) navController.popBackStack()
+                },
+                viewModel = viewModel,
+            )
+        }
+
         composable(Routes.PROFILE) {
             val viewModel: ProfileViewModel = viewModel(
-                factory = ProfileViewModel.factory(appContainer.authRepository),
+                factory = ProfileViewModel.factory(
+                    appContainer.authRepository,
+                    appContainer.notificationRepository,
+                ),
             )
             ProfileRoute(
                 viewModel = viewModel,
@@ -305,6 +372,7 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
                         launchSingleTop = true
                     }
                 },
+                onChangePassword = { navController.navigate(Routes.CHANGE_PASSWORD) },
                 onLoggedOut = {
                     // Drop the whole session back stack: Back must not return
                     // to a signed-out Home or Profile.

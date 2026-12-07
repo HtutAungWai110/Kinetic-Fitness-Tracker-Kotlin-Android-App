@@ -51,6 +51,27 @@ interface AuthRepository {
     /** Creates or updates the profile and folds the result into the current user. */
     suspend fun updateProfile(update: ProfileUpdate): Outcome<UserProfile>
 
+    /** Sends a password reset code to the given email (always succeeds when the request is well-formed). */
+    suspend fun forgotPassword(email: String): Outcome<String>
+
+    /** Verifies a reset code without consuming it. */
+    suspend fun verifyResetCode(email: String, code: String): Outcome<String>
+
+    /** Resets the password using an emailed 8-digit code. */
+    suspend fun resetPassword(
+        email: String,
+        code: String,
+        password: String,
+        passwordConfirmation: String,
+    ): Outcome<String>
+
+    /** Changes the password for the signed-in user. Other sessions are revoked by the server. */
+    suspend fun changePassword(
+        currentPassword: String,
+        password: String,
+        passwordConfirmation: String,
+    ): Outcome<String>
+
     /** Emits the stored bearer token, or `null` when there is no session. */
     fun observeSessionToken(): Flow<String?>
 

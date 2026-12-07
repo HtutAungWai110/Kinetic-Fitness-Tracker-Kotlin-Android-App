@@ -65,6 +65,7 @@ internal fun LoginRoute(
     onLoginSuccess: () -> Unit,
     onNavigateToProfileSetup: () -> Unit,
     onNavigateToRegister: () -> Unit,
+    onForgotPassword: () -> Unit,
     viewModel: LoginViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -139,6 +140,7 @@ internal fun LoginRoute(
         state = state,
         onEvent = viewModel::onEvent,
         onNavigateToRegister = onNavigateToRegister,
+        onForgotPassword = onForgotPassword,
     )
 }
 
@@ -147,6 +149,7 @@ private fun LoginScreen(
     state: LoginUiState,
     onEvent: (LoginEvent) -> Unit,
     onNavigateToRegister: () -> Unit,
+    onForgotPassword: () -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     val isErrorState = state.failure is com.example.fitnessapp.domain.model.AuthFailure.EmailNotVerified
@@ -217,7 +220,7 @@ private fun LoginScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        TextButton(onClick = { /* Password reset endpoint not in scope yet. */ }) {
+                        TextButton(onClick = onForgotPassword, enabled = !state.isSubmitting) {
                             Text(
                                 text = stringResource(R.string.login_forgot_password),
                                 style = MaterialTheme.typography.labelMedium,

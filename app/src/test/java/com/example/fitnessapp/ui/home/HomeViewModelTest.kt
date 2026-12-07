@@ -10,6 +10,7 @@ import com.example.fitnessapp.domain.model.User
 import com.example.fitnessapp.data.local.RoutineCompletionStore
 import com.example.fitnessapp.domain.repository.AuthRepository
 import com.example.fitnessapp.domain.repository.GoalRepository
+import com.example.fitnessapp.domain.repository.NotificationRepository
 import com.example.fitnessapp.domain.repository.RoutineRepository
 import com.example.fitnessapp.domain.usecase.CreateActivityUseCase
 import com.example.fitnessapp.domain.usecase.CreateRoutineItemUseCase
@@ -45,6 +46,7 @@ class HomeViewModelTest {
     private val createActivityUseCase = mockk<CreateActivityUseCase>(relaxed = true)
     private val deleteActivityUseCase = mockk<DeleteActivityUseCase>(relaxed = true)
     private val routineCompletionStore = mockk<RoutineCompletionStore>(relaxed = true)
+    private val notificationRepository = mockk<NotificationRepository>(relaxed = true)
     private lateinit var viewModel: HomeViewModel
 
     private val user = User(
@@ -62,6 +64,8 @@ class HomeViewModelTest {
         coEvery { authRepository.getProfile() } returns Outcome.Success(null)
         coEvery { routineRepository.getRoutineItems(any()) } returns Outcome.Success(emptyList())
         coEvery { routineCompletionStore.doneEntriesForDate(any()) } returns emptyMap()
+        every { notificationRepository.observeUnreadCount() } returns MutableStateFlow(0)
+        coEvery { notificationRepository.refresh() } returns Outcome.Success(Unit)
         viewModel = HomeViewModel(
             authRepository,
             GetDailyCaloriesUseCase(goalRepository),
@@ -70,6 +74,7 @@ class HomeViewModelTest {
             createActivityUseCase,
             deleteActivityUseCase,
             routineCompletionStore,
+            notificationRepository,
         )
     }
 

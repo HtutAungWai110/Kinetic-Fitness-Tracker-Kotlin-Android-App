@@ -23,6 +23,7 @@ internal data class HomeUiState(
     val completedRoutineLogIds: Map<Long, Long> = emptyMap(), // routineId -> activityLogId
     val routineActionError: AuthFailure? = null,
     val completingRoutineId: Long? = null,
+    val unreadNotifications: Int = 0,
 ) {
     val completedRoutineIds: Set<Long> get() = completedRoutineLogIds.keys
     val burnedCalories: Int get() = summary?.totalCaloriesBurned ?: 0

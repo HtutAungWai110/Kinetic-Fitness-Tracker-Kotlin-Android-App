@@ -76,6 +76,32 @@ internal data class MessageResponseDto(
 )
 
 @Serializable
+internal data class ForgotPasswordRequestDto(
+    val email: String,
+)
+
+@Serializable
+internal data class ResetPasswordRequestDto(
+    val email: String,
+    val code: String,
+    val password: String,
+    @SerialName("password_confirmation") val passwordConfirmation: String,
+)
+
+@Serializable
+internal data class VerifyResetCodeRequestDto(
+    val email: String,
+    val code: String,
+)
+
+@Serializable
+internal data class ChangePasswordRequestDto(
+    @SerialName("current_password") val currentPassword: String,
+    val password: String,
+    @SerialName("password_confirmation") val passwordConfirmation: String,
+)
+
+@Serializable
 internal data class UserResponseDto(
     val user: UserDto = UserDto(),
 )

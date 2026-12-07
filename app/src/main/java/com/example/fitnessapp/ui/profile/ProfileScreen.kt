@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Straighten
@@ -72,6 +73,7 @@ import com.example.fitnessapp.ui.theme.KineticTypography
 internal fun ProfileRoute(
     onBack: () -> Unit,
     onEditProfile: () -> Unit,
+    onChangePassword: () -> Unit,
     onLoggedOut: () -> Unit,
     viewModel: ProfileViewModel,
 ) {
@@ -92,6 +94,7 @@ internal fun ProfileRoute(
         state = state,
         onBack = onBack,
         onEditProfile = onEditProfile,
+        onChangePassword = onChangePassword,
         onLogout = viewModel::logout,
         onRetry = viewModel::reload,
     )
@@ -102,6 +105,7 @@ private fun ProfileScreen(
     state: ProfileUiState,
     onBack: () -> Unit,
     onEditProfile: () -> Unit,
+    onChangePassword: () -> Unit,
     onLogout: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -166,6 +170,8 @@ private fun ProfileScreen(
 
                     else -> EmptyProfileCard(onCompleteProfile = onEditProfile)
                 }
+
+                ChangePasswordButton(onClick = onChangePassword)
 
                 LogoutButton(
                     isLoggingOut = state.isLoggingOut,
@@ -614,6 +620,37 @@ private fun EmptyProfileCard(onCompleteProfile: () -> Unit) {
 }
 
 @Composable
+private fun ChangePasswordButton(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        contentColor = MaterialTheme.colorScheme.primary,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+    ) {
+        Row(
+            modifier = Modifier.padding(vertical = 14.dp, horizontal = KineticSpacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(
+                space = KineticSpacing.sm,
+                alignment = Alignment.CenterHorizontally,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Lock,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = stringResource(R.string.profile_change_password).uppercase(),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+        }
+    }
+}
+
+@Composable
 private fun LogoutButton(
     isLoggingOut: Boolean,
     onClick: () -> Unit,
@@ -687,6 +724,7 @@ private fun ProfileScreenPreview() {
             ),
             onBack = {},
             onEditProfile = {},
+            onChangePassword = {},
             onLogout = {},
             onRetry = {},
         )

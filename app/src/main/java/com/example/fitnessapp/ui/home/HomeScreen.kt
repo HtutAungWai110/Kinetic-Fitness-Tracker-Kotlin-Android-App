@@ -78,6 +78,7 @@ import com.example.fitnessapp.ui.components.KineticNotificationButton
 import com.example.fitnessapp.ui.components.KineticPrimaryButton
 import com.example.fitnessapp.ui.components.KineticTab
 import com.example.fitnessapp.ui.theme.FitnessAppTheme
+import com.example.fitnessapp.notifications.NotificationPermissionPrompt
 import com.example.fitnessapp.ui.theme.KineticSpacing
 import com.example.fitnessapp.ui.theme.KineticTypography
 import java.text.NumberFormat
@@ -89,11 +90,15 @@ internal fun HomeRoute(
     onProfileClick: () -> Unit,
     onGoalsClick: () -> Unit,
     onHistoryClick: () -> Unit = {},
+    onNotificationsClick: () -> Unit = {},
     onActivityClick: (com.example.fitnessapp.domain.model.ActivityType) -> Unit = {},
     onPersonalizeClick: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Ask once, after login, so "allow notifications" has visible context.
+    NotificationPermissionPrompt()
 
     // Reload on every resume: returning from the goal editor must show the new
     // target without a manual refresh.
@@ -107,6 +112,7 @@ internal fun HomeRoute(
         onProfileClick = onProfileClick,
         onGoalsClick = onGoalsClick,
         onHistoryClick = onHistoryClick,
+        onNotificationsClick = onNotificationsClick,
         onActivityClick = onActivityClick,
         onRetry = viewModel::reload,
         onRoutineClick = viewModel::onRoutineClick,
@@ -124,6 +130,7 @@ internal fun HomeScreen(
     onProfileClick: () -> Unit = {},
     onGoalsClick: () -> Unit = {},
     onHistoryClick: () -> Unit = {},
+    onNotificationsClick: () -> Unit = {},
     onActivityClick: (com.example.fitnessapp.domain.model.ActivityType) -> Unit = {},
     onRetry: () -> Unit = {},
     onRoutineClick: (com.example.fitnessapp.domain.model.RoutineItem) -> Unit = {},
@@ -158,6 +165,7 @@ internal fun HomeScreen(
                 user = state.user,
                 state = state,
                 onProfileClick = onProfileClick,
+                onNotificationsClick = onNotificationsClick,
             )
             HomeBody(
                 state = state,
@@ -180,6 +188,7 @@ private fun HomeHeader(
     user: User?,
     state: HomeUiState,
     onProfileClick: () -> Unit,
+    onNotificationsClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -196,7 +205,10 @@ private fun HomeHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             KineticAccountPill(user = user, onClick = onProfileClick)
-            KineticNotificationButton()
+            KineticNotificationButton(
+                onClick = onNotificationsClick,
+                unreadCount = state.unreadNotifications,
+            )
         }
 
         Row(

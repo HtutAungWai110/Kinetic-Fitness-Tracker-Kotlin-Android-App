@@ -9,23 +9,29 @@ import com.example.fitnessapp.data.remote.fitnessJson
 import com.example.fitnessapp.data.repository.DefaultActivityRepository
 import com.example.fitnessapp.data.repository.DefaultAuthRepository
 import com.example.fitnessapp.data.repository.DefaultGoalRepository
+import com.example.fitnessapp.data.repository.DefaultNotificationRepository
 import com.example.fitnessapp.data.repository.DefaultRoutineRepository
 import com.example.fitnessapp.domain.repository.ActivityRepository
 import com.example.fitnessapp.domain.repository.AuthRepository
 import com.example.fitnessapp.domain.repository.GoalRepository
+import com.example.fitnessapp.domain.repository.NotificationRepository
 import com.example.fitnessapp.domain.repository.RoutineRepository
+import com.example.fitnessapp.domain.usecase.ChangePasswordUseCase
 import com.example.fitnessapp.domain.usecase.CreateActivityUseCase
 import com.example.fitnessapp.domain.usecase.DeleteActivityUseCase
 import com.example.fitnessapp.domain.usecase.CreateCalorieGoalUseCase
 import com.example.fitnessapp.domain.usecase.CreateRoutineItemUseCase
 import com.example.fitnessapp.domain.usecase.DeleteRoutineItemUseCase
 import com.example.fitnessapp.domain.usecase.DeleteCalorieGoalUseCase
+import com.example.fitnessapp.domain.usecase.ForgotPasswordUseCase
+import com.example.fitnessapp.domain.usecase.VerifyResetCodeUseCase
 import com.example.fitnessapp.domain.usecase.GetCalorieGoalsUseCase
 import com.example.fitnessapp.domain.usecase.GetDailyCaloriesUseCase
 import com.example.fitnessapp.domain.usecase.GetRoutineItemsUseCase
 import com.example.fitnessapp.domain.usecase.GoogleLoginUseCase
 import com.example.fitnessapp.domain.usecase.LoginUseCase
 import com.example.fitnessapp.domain.usecase.RegisterUseCase
+import com.example.fitnessapp.domain.usecase.ResetPasswordUseCase
 import com.example.fitnessapp.domain.usecase.RestoreSessionUseCase
 import com.example.fitnessapp.domain.usecase.UpdateCalorieGoalUseCase
 import com.example.fitnessapp.domain.usecase.UpdateProfileUseCase
@@ -49,11 +55,16 @@ internal interface AppContainer {
     val activityRepository: ActivityRepository
     val routineRepository: RoutineRepository
     val routineCompletionStore: RoutineCompletionStore
+    val notificationRepository: NotificationRepository
     val loginUseCase: LoginUseCase
     val registerUseCase: RegisterUseCase
     val googleLoginUseCase: GoogleLoginUseCase
     val restoreSessionUseCase: RestoreSessionUseCase
     val updateProfileUseCase: UpdateProfileUseCase
+    val forgotPasswordUseCase: ForgotPasswordUseCase
+    val verifyResetCodeUseCase: VerifyResetCodeUseCase
+    val resetPasswordUseCase: ResetPasswordUseCase
+    val changePasswordUseCase: ChangePasswordUseCase
     val getCalorieGoalsUseCase: GetCalorieGoalsUseCase
     val createCalorieGoalUseCase: CreateCalorieGoalUseCase
     val updateCalorieGoalUseCase: UpdateCalorieGoalUseCase
@@ -107,6 +118,14 @@ internal class DefaultAppContainer(context: Context) : AppContainer {
 
     override val routineRepository: RoutineRepository = DefaultRoutineRepository(api, sessionStore)
 
+    override val notificationRepository: NotificationRepository =
+        DefaultNotificationRepository(
+            api,
+            sessionStore,
+            com.example.fitnessapp.data.local.NotificationsStore(context.applicationContext),
+            com.example.fitnessapp.data.local.FcmTokenStore(context.applicationContext),
+        )
+
     override val loginUseCase: LoginUseCase = LoginUseCase(authRepository)
 
     override val registerUseCase: RegisterUseCase = RegisterUseCase(authRepository)
@@ -116,6 +135,14 @@ internal class DefaultAppContainer(context: Context) : AppContainer {
     override val restoreSessionUseCase: RestoreSessionUseCase = RestoreSessionUseCase(authRepository)
 
     override val updateProfileUseCase: UpdateProfileUseCase = UpdateProfileUseCase(authRepository)
+
+    override val forgotPasswordUseCase: ForgotPasswordUseCase = ForgotPasswordUseCase(authRepository)
+
+    override val verifyResetCodeUseCase: VerifyResetCodeUseCase = VerifyResetCodeUseCase(authRepository)
+
+    override val resetPasswordUseCase: ResetPasswordUseCase = ResetPasswordUseCase(authRepository)
+
+    override val changePasswordUseCase: ChangePasswordUseCase = ChangePasswordUseCase(authRepository)
 
     override val getCalorieGoalsUseCase: GetCalorieGoalsUseCase =
         GetCalorieGoalsUseCase(goalRepository)

@@ -3,10 +3,14 @@ package com.example.fitnessapp.data.repository
 import com.example.fitnessapp.data.local.SessionStore
 import com.example.fitnessapp.data.remote.ApiResult
 import com.example.fitnessapp.data.remote.api.FitnessApi
+import com.example.fitnessapp.data.remote.dto.ChangePasswordRequestDto
+import com.example.fitnessapp.data.remote.dto.ForgotPasswordRequestDto
 import com.example.fitnessapp.data.remote.dto.GoogleLoginRequestDto
 import com.example.fitnessapp.data.remote.dto.LoginRequestDto
 import com.example.fitnessapp.data.remote.dto.ProfileRequestDto
 import com.example.fitnessapp.data.remote.dto.RegisterRequestDto
+import com.example.fitnessapp.data.remote.dto.ResetPasswordRequestDto
+import com.example.fitnessapp.data.remote.dto.VerifyResetCodeRequestDto
 import com.example.fitnessapp.data.remote.mapper.toDomain
 import com.example.fitnessapp.domain.model.AuthFailure
 import com.example.fitnessapp.domain.model.AuthSession
@@ -161,6 +165,51 @@ internal class DefaultAuthRepository(
             }
 
             is Outcome.Failure -> outcome
+        }
+    }
+
+    override suspend fun forgotPassword(email: String): Outcome<String> =
+        ApiResult.run(map = { it.message }) {
+            api.forgotPassword(ForgotPasswordRequestDto(email = email.trim()))
+        }
+
+    override suspend fun verifyResetCode(email: String, code: String): Outcome<String> =
+        ApiResult.run(map = { it.message }) {
+            api.verifyResetCode(VerifyResetCodeRequestDto(email = email.trim(), code = code.trim()))
+        }
+
+    override suspend fun resetPassword(
+        email: String,
+        code: String,
+        password: String,
+        passwordConfirmation: String,
+    ): Outcome<String> = ApiResult.run(map = { it.message }) {
+        api.resetPassword(
+            ResetPasswordRequestDto(
+                email = email.trim(),
+                code = code.trim(),
+                password = password,
+                passwordConfirmation = passwordConfirmation,
+            ),
+        )
+    }
+
+    override suspend fun changePassword(
+        currentPassword: String,
+        password: String,
+        passwordConfirmation: String,
+    ): Outcome<String> {
+        val token = sessionStore.currentToken()
+            ?: return Outcome.Failure(AuthFailure.Unauthenticated)
+        return ApiResult.run(map = { it.message }) {
+            api.changePassword(
+                bearerToken = "Bearer $token",
+                request = ChangePasswordRequestDto(
+                    currentPassword = currentPassword,
+                    password = password,
+                    passwordConfirmation = passwordConfirmation,
+                ),
+            )
         }
     }
 

@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.example.fitnessapp.domain.model.Outcome
 import com.example.fitnessapp.domain.model.User
 import com.example.fitnessapp.domain.repository.AuthRepository
+import com.example.fitnessapp.domain.repository.NotificationRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -30,6 +31,7 @@ class ProfileViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val repository = mockk<AuthRepository>(relaxed = true)
+    private val notificationRepository = mockk<NotificationRepository>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -45,7 +47,7 @@ class ProfileViewModelTest {
 
     @Test
     fun `logout signs out once and emits logged out`() = runTest(dispatcher) {
-        val viewModel = ProfileViewModel(repository)
+        val viewModel = ProfileViewModel(repository, notificationRepository)
 
         viewModel.effects.test {
             viewModel.logout()
@@ -62,7 +64,7 @@ class ProfileViewModelTest {
     @Test
     fun `a second tap while signing out is ignored`() = runTest(dispatcher) {
         coEvery { repository.logout() } coAnswers { delay(500) }
-        val viewModel = ProfileViewModel(repository)
+        val viewModel = ProfileViewModel(repository, notificationRepository)
 
         viewModel.logout()
         viewModel.logout()
@@ -85,7 +87,7 @@ class ProfileViewModelTest {
         every { repository.observeCurrentUser() } returns users
         coEvery { repository.logout() } coAnswers { users.value = null }
 
-        val viewModel = ProfileViewModel(repository)
+        val viewModel = ProfileViewModel(repository, notificationRepository)
         advanceUntilIdle()
         assertEquals(user, viewModel.uiState.value.user)
 

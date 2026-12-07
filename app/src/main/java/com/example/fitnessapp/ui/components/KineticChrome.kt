@@ -184,14 +184,41 @@ internal fun KineticHeaderAction(
     }
 }
 
-/** The notification button, wired to the same placeholder as before. */
+/** The notification button, with an optional unread badge. */
 @Composable
-internal fun KineticNotificationButton(onClick: () -> Unit = {}) {
-    KineticHeaderAction(
-        icon = Icons.Rounded.Notifications,
-        contentDescription = stringResource(R.string.home_notifications),
-        onClick = onClick,
-    )
+internal fun KineticNotificationButton(
+    onClick: () -> Unit = {},
+    unreadCount: Int = 0,
+) {
+    val description = if (unreadCount > 0) {
+        stringResource(R.string.home_notifications_unread, unreadCount)
+    } else {
+        stringResource(R.string.home_notifications)
+    }
+    Box {
+        KineticHeaderAction(
+            icon = Icons.Rounded.Notifications,
+            contentDescription = description,
+            onClick = onClick,
+        )
+        if (unreadCount > 0) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (unreadCount > 9) "9+" else unreadCount.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onError,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
 }
 
 /**
