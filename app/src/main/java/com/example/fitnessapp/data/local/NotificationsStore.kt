@@ -70,6 +70,7 @@ internal class NotificationsStore(private val context: Context) {
 internal data class StoredNotification(
     val id: Long,
     val type: String = "",
+    val title: String? = null,
     val message: String = "",
     @SerialName("is_read") val isRead: Boolean = false,
     @SerialName("created_at") val createdAt: String? = null,

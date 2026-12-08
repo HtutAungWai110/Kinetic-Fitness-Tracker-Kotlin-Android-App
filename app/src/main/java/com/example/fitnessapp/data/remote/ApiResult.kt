@@ -37,6 +37,23 @@ internal object ApiResult {
         Outcome.Failure(AuthFailure.Unexpected(e.message ?: e::class.simpleName))
     }
 
+    /** Like [run] without mapping: callers that need the raw body (e.g. to cache it). */
+    suspend fun <T> runRaw(call: suspend () -> Response<T>): Outcome<T> = try {
+        val response = call()
+        val body = response.body()
+        if (response.isSuccessful && body != null) {
+            Outcome.Success(body)
+        } else {
+            Outcome.Failure(failure(response))
+        }
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: IOException) {
+        Outcome.Failure(AuthFailure.Network)
+    } catch (e: Throwable) {
+        Outcome.Failure(AuthFailure.Unexpected(e.message ?: e::class.simpleName))
+    }
+
     private fun <T> failure(response: Response<T>): AuthFailure {
         val error = parseError(response)
         return when {

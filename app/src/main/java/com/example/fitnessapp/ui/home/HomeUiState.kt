@@ -24,6 +24,8 @@ internal data class HomeUiState(
     val routineActionError: AuthFailure? = null,
     val completingRoutineId: Long? = null,
     val unreadNotifications: Int = 0,
+    /** One-shot welcome summary; the route shows it and calls `consumeWelcomeToast`. */
+    val welcomeToast: HomeWelcomeToast? = null,
 ) {
     val completedRoutineIds: Set<Long> get() = completedRoutineLogIds.keys
     val burnedCalories: Int get() = summary?.totalCaloriesBurned ?: 0
@@ -32,4 +34,15 @@ internal data class HomeUiState(
         get() = summary?.goals.orEmpty().sortedBy { it.targetCalories }
 
     val primaryGoal: ResolvedGoal? get() = goals.firstOrNull()
+}
+
+/**
+ * The once-a-day welcome summary shown as an in-app toaster after the goals
+ * load. Structured rather than pre-formatted so the ViewModel stays free of
+ * `strings.xml` and the composable owns the wording.
+ */
+internal sealed interface HomeWelcomeToast {
+    data class Remaining(val kcalLeft: Int) : HomeWelcomeToast
+    data object GoalMet : HomeWelcomeToast
+    data object NoGoal : HomeWelcomeToast
 }

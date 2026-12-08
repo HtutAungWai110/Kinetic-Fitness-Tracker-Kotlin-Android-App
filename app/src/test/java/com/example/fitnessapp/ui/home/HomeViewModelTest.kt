@@ -4,9 +4,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.fitnessapp.domain.model.AuthFailure
 import com.example.fitnessapp.domain.model.CalorieGoalType
 import com.example.fitnessapp.domain.model.DailyCalorieSummary
+import com.example.fitnessapp.domain.model.GoalDates
 import com.example.fitnessapp.domain.model.Outcome
 import com.example.fitnessapp.domain.model.ResolvedGoal
 import com.example.fitnessapp.domain.model.User
+import com.example.fitnessapp.data.local.HomeWelcomeStore
 import com.example.fitnessapp.data.local.RoutineCompletionStore
 import com.example.fitnessapp.domain.repository.AuthRepository
 import com.example.fitnessapp.domain.repository.GoalRepository
@@ -18,6 +20,7 @@ import com.example.fitnessapp.domain.usecase.DeleteActivityUseCase
 import com.example.fitnessapp.domain.usecase.GetDailyCaloriesUseCase
 import com.example.fitnessapp.domain.usecase.GetRoutineItemsUseCase
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +50,7 @@ class HomeViewModelTest {
     private val deleteActivityUseCase = mockk<DeleteActivityUseCase>(relaxed = true)
     private val routineCompletionStore = mockk<RoutineCompletionStore>(relaxed = true)
     private val notificationRepository = mockk<NotificationRepository>(relaxed = true)
+    private val homeWelcomeStore = mockk<HomeWelcomeStore>(relaxed = true)
     private lateinit var viewModel: HomeViewModel
 
     private val user = User(
@@ -66,6 +70,7 @@ class HomeViewModelTest {
         coEvery { routineCompletionStore.doneEntriesForDate(any()) } returns emptyMap()
         every { notificationRepository.observeUnreadCount() } returns MutableStateFlow(0)
         coEvery { notificationRepository.refresh() } returns Outcome.Success(Unit)
+        coEvery { homeWelcomeStore.lastShownDate() } returns null
         viewModel = HomeViewModel(
             authRepository,
             GetDailyCaloriesUseCase(goalRepository),
@@ -75,6 +80,7 @@ class HomeViewModelTest {
             deleteActivityUseCase,
             routineCompletionStore,
             notificationRepository,
+            homeWelcomeStore,
         )
     }
 
@@ -147,6 +153,72 @@ class HomeViewModelTest {
 
         assertEquals(800, viewModel.uiState.value.burnedCalories)
         assertNull(viewModel.uiState.value.primaryGoal)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `welcome toast shows the kcal left for today`() = runTest(dispatcher) {
+        coEvery { goalRepository.getDailySummary(any()) } returns Outcome.Success(
+            DailyCalorieSummary(
+                date = "2026-12-05",
+                totalCaloriesBurned = 700,
+                goals = listOf(ResolvedGoal(2, 3000, CalorieGoalType.Default, achieved = false)),
+            ),
+        )
+
+        viewModel.reload()
+        advanceUntilIdle()
+
+        assertEquals(HomeWelcomeToast.Remaining(kcalLeft = 2300), viewModel.uiState.value.welcomeToast)
+        coVerify(exactly = 1) { homeWelcomeStore.markShown(any()) }
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `welcome toast celebrates a met goal`() = runTest(dispatcher) {
+        coEvery { goalRepository.getDailySummary(any()) } returns Outcome.Success(
+            DailyCalorieSummary(
+                date = "2026-12-05",
+                totalCaloriesBurned = 2500,
+                goals = listOf(ResolvedGoal(1, 2000, CalorieGoalType.Default, achieved = true)),
+            ),
+        )
+
+        viewModel.reload()
+        advanceUntilIdle()
+
+        assertEquals(HomeWelcomeToast.GoalMet, viewModel.uiState.value.welcomeToast)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `welcome toast nudges when no goal is set today`() = runTest(dispatcher) {
+        coEvery { goalRepository.getDailySummary(any()) } returns Outcome.Success(
+            DailyCalorieSummary(date = "2026-12-05", totalCaloriesBurned = 0, goals = emptyList()),
+        )
+
+        viewModel.reload()
+        advanceUntilIdle()
+
+        assertEquals(HomeWelcomeToast.NoGoal, viewModel.uiState.value.welcomeToast)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `welcome toast does not repeat on the same day`() = runTest(dispatcher) {
+        coEvery { homeWelcomeStore.lastShownDate() } returns GoalDates.today()
+        coEvery { goalRepository.getDailySummary(any()) } returns Outcome.Success(
+            DailyCalorieSummary(
+                date = "2026-12-05",
+                totalCaloriesBurned = 700,
+                goals = listOf(ResolvedGoal(1, 2000, CalorieGoalType.Default, achieved = false)),
+            ),
+        )
+
+        viewModel.reload()
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.welcomeToast)
         viewModel.viewModelScope.cancel()
     }
 }

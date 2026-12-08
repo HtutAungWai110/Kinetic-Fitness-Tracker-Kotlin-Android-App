@@ -5,6 +5,7 @@ import android.util.Log
 import com.example.fitnessapp.data.local.FcmTokenStore
 import com.example.fitnessapp.di.AppContainer
 import com.example.fitnessapp.di.DefaultAppContainer
+import com.example.fitnessapp.data.sync.ActivitySyncScheduler
 import com.example.fitnessapp.notifications.NotificationChannels
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,8 @@ class FitnessApplication : Application() {
         NotificationChannels.ensure(this)
         cacheFcmToken()
         registerPushTokenOnSession()
+        // Drain anything queued in a previous run as soon as the network is back.
+        ActivitySyncScheduler.schedule(this)
     }
 
     /**

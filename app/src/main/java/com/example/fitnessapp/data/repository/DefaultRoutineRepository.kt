@@ -1,6 +1,8 @@
 package com.example.fitnessapp.data.repository
 
 import com.example.fitnessapp.data.local.SessionStore
+import com.example.fitnessapp.data.local.offline.OfflineCache
+import com.example.fitnessapp.data.local.offline.runCached
 import com.example.fitnessapp.data.remote.ApiResult
 import com.example.fitnessapp.data.remote.api.FitnessApi
 import com.example.fitnessapp.data.remote.mapper.toDomain
@@ -14,15 +16,17 @@ import com.example.fitnessapp.domain.repository.RoutineRepository
 internal class DefaultRoutineRepository(
     private val api: FitnessApi,
     private val sessionStore: SessionStore,
+    private val cache: OfflineCache,
 ) : RoutineRepository {
 
     override suspend fun getRoutineItems(dayOfWeek: Int?): Outcome<List<RoutineItem>> {
         val token = sessionStore.currentToken() ?: return Outcome.Failure(AuthFailure.Unauthenticated)
-        return when (val outcome = ApiResult.run(map = { it.routineItems.mapNotNull { dto -> dto.toDomain() } }) {
+        return runCached(
+            cache,
+            "routines/${dayOfWeek ?: "all"}",
+            map = { it.routineItems.mapNotNull { dto -> dto.toDomain() } },
+        ) {
             api.getRoutineItems(bearerToken = "Bearer $token", dayOfWeek = dayOfWeek)
-        }) {
-            is Outcome.Success -> outcome
-            is Outcome.Failure -> outcome
         }
     }
 

@@ -1,12 +1,18 @@
 package com.example.fitnessapp.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.fitnessapp.di.AppContainer
 import com.example.fitnessapp.domain.model.ActivityType
+import com.example.fitnessapp.notifications.InAppNotificationAction
 import com.example.fitnessapp.ui.activity.LogActivityRoute
 import com.example.fitnessapp.ui.activity.LogActivityViewModel
 import com.example.fitnessapp.ui.auth.login.LoginRoute
@@ -27,6 +33,7 @@ import com.example.fitnessapp.ui.home.HomeRoute
 import com.example.fitnessapp.ui.home.HomeViewModel
 import com.example.fitnessapp.ui.notifications.NotificationsRoute
 import com.example.fitnessapp.ui.notifications.NotificationsViewModel
+import com.example.fitnessapp.ui.components.NotificationToastHost
 import com.example.fitnessapp.ui.routine.RoutinePersonalizationRoute
 import com.example.fitnessapp.ui.routine.RoutinePersonalizationViewModel
 import com.example.fitnessapp.ui.profile.ProfileRoute
@@ -68,6 +75,7 @@ internal object Routes {
 internal fun FitnessNavGraph(appContainer: AppContainer) {
     val navController = rememberNavController()
 
+    Box(modifier = Modifier.fillMaxSize()) {
     NavHost(navController = navController, startDestination = Routes.SPLASH) {
         composable(Routes.SPLASH) {
             val viewModel: SplashViewModel = viewModel(
@@ -186,6 +194,7 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
                     appContainer.deleteActivityUseCase,
                     appContainer.routineCompletionStore,
                     appContainer.notificationRepository,
+                    appContainer.homeWelcomeStore,
                 ),
             )
             HomeRoute(
@@ -383,5 +392,18 @@ internal fun FitnessNavGraph(appContainer: AppContainer) {
                 },
             )
         }
+    }
+
+        NotificationToastHost(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .zIndex(1f),
+            onAction = { action ->
+                when (action) {
+                    InAppNotificationAction.OpenCalorieGoals ->
+                        navController.navigate(Routes.CALORIE_GOALS) { launchSingleTop = true }
+                }
+            },
+        )
     }
 }

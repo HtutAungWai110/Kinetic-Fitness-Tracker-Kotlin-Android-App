@@ -1,6 +1,9 @@
 package com.example.fitnessapp.data.repository
 
 import com.example.fitnessapp.data.local.SessionStore
+import com.example.fitnessapp.data.local.offline.OfflineCache
+import com.example.fitnessapp.data.local.offline.runCached
+import com.example.fitnessapp.data.network.NetworkMonitor
 import com.example.fitnessapp.data.remote.ApiResult
 import com.example.fitnessapp.data.remote.api.FitnessApi
 import com.example.fitnessapp.data.remote.dto.ChangePasswordRequestDto
@@ -33,6 +36,8 @@ private const val LOGOUT_TIMEOUT_MILLIS = 5_000L
 internal class DefaultAuthRepository(
     private val api: FitnessApi,
     private val sessionStore: SessionStore,
+    private val networkMonitor: NetworkMonitor,
+    private val cache: OfflineCache,
 ) : AuthRepository {
 
     private val currentUser = MutableStateFlow<User?>(null)
@@ -95,7 +100,7 @@ internal class DefaultAuthRepository(
         val token = sessionStore.currentToken()
             ?: return Outcome.Failure(AuthFailure.Unauthenticated)
 
-        val outcome = ApiResult.run(map = { it.user.toDomain() }) {
+        val outcome = runCached(cache, CACHE_CURRENT_USER, map = { it.user.toDomain() }) {
             api.getCurrentUser("Bearer $token")
         }
         when (outcome) {
@@ -132,7 +137,7 @@ internal class DefaultAuthRepository(
         val token = sessionStore.currentToken()
             ?: return Outcome.Failure(AuthFailure.Unauthenticated)
 
-        val outcome = ApiResult.run(map = { it.profile?.toDomain() }) {
+        val outcome = runCached(cache, CACHE_PROFILE, map = { it.profile?.toDomain() }) {
             api.getProfile("Bearer $token")
         }
         if (outcome is Outcome.Success) {
@@ -142,6 +147,7 @@ internal class DefaultAuthRepository(
     }
 
     override suspend fun updateProfile(update: ProfileUpdate): Outcome<UserProfile> {
+        if (!networkMonitor.isOnline()) return Outcome.Failure(AuthFailure.Offline)
         val token = sessionStore.currentToken()
             ?: return Outcome.Failure(AuthFailure.Unauthenticated)
 
@@ -161,6 +167,9 @@ internal class DefaultAuthRepository(
                 val profile = outcome.value
                     ?: return Outcome.Failure(AuthFailure.Unexpected(null))
                 currentUser.value = currentUser.value?.copy(profile = profile)
+                // The cached copies of the profile and user are now stale.
+                cache.invalidate(CACHE_PROFILE)
+                cache.invalidate(CACHE_CURRENT_USER)
                 Outcome.Success(profile)
             }
 
@@ -168,22 +177,28 @@ internal class DefaultAuthRepository(
         }
     }
 
-    override suspend fun forgotPassword(email: String): Outcome<String> =
-        ApiResult.run(map = { it.message }) {
+    override suspend fun forgotPassword(email: String): Outcome<String> {
+        if (!networkMonitor.isOnline()) return Outcome.Failure(AuthFailure.Offline)
+        return ApiResult.run(map = { it.message }) {
             api.forgotPassword(ForgotPasswordRequestDto(email = email.trim()))
         }
+    }
 
-    override suspend fun verifyResetCode(email: String, code: String): Outcome<String> =
-        ApiResult.run(map = { it.message }) {
+    override suspend fun verifyResetCode(email: String, code: String): Outcome<String> {
+        if (!networkMonitor.isOnline()) return Outcome.Failure(AuthFailure.Offline)
+        return ApiResult.run(map = { it.message }) {
             api.verifyResetCode(VerifyResetCodeRequestDto(email = email.trim(), code = code.trim()))
         }
+    }
 
     override suspend fun resetPassword(
         email: String,
         code: String,
         password: String,
         passwordConfirmation: String,
-    ): Outcome<String> = ApiResult.run(map = { it.message }) {
+    ): Outcome<String> {
+        if (!networkMonitor.isOnline()) return Outcome.Failure(AuthFailure.Offline)
+        return ApiResult.run(map = { it.message }) {
         api.resetPassword(
             ResetPasswordRequestDto(
                 email = email.trim(),
@@ -192,6 +207,7 @@ internal class DefaultAuthRepository(
                 passwordConfirmation = passwordConfirmation,
             ),
         )
+        }
     }
 
     override suspend fun changePassword(
@@ -199,6 +215,7 @@ internal class DefaultAuthRepository(
         password: String,
         passwordConfirmation: String,
     ): Outcome<String> {
+        if (!networkMonitor.isOnline()) return Outcome.Failure(AuthFailure.Offline)
         val token = sessionStore.currentToken()
             ?: return Outcome.Failure(AuthFailure.Unauthenticated)
         return ApiResult.run(map = { it.message }) {
@@ -216,4 +233,9 @@ internal class DefaultAuthRepository(
     override fun observeSessionToken(): Flow<String?> = sessionStore.token
 
     override fun observeCurrentUser(): Flow<User?> = currentUser.asStateFlow()
+
+    private companion object {
+        const val CACHE_PROFILE = "profile"
+        const val CACHE_CURRENT_USER = "auth/user"
+    }
 }

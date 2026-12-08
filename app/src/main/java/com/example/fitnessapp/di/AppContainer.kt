@@ -1,9 +1,18 @@
 package com.example.fitnessapp.di
 
 import android.content.Context
+import androidx.room.Room
 import com.example.fitnessapp.BuildConfig
+import com.example.fitnessapp.data.local.FcmTokenStore
+import com.example.fitnessapp.data.local.NotificationsStore
 import com.example.fitnessapp.data.local.RoutineCompletionStore
+import com.example.fitnessapp.data.local.HomeWelcomeStore
 import com.example.fitnessapp.data.local.SessionStore
+import com.example.fitnessapp.data.local.offline.FitnessDatabase
+import com.example.fitnessapp.data.local.offline.OfflineCache
+import com.example.fitnessapp.data.local.offline.PendingActivityQueue
+import com.example.fitnessapp.data.network.AndroidNetworkMonitor
+import com.example.fitnessapp.data.network.NetworkMonitor
 import com.example.fitnessapp.data.remote.api.FitnessApi
 import com.example.fitnessapp.data.remote.fitnessJson
 import com.example.fitnessapp.data.repository.DefaultActivityRepository
@@ -11,6 +20,9 @@ import com.example.fitnessapp.data.repository.DefaultAuthRepository
 import com.example.fitnessapp.data.repository.DefaultGoalRepository
 import com.example.fitnessapp.data.repository.DefaultNotificationRepository
 import com.example.fitnessapp.data.repository.DefaultRoutineRepository
+import com.example.fitnessapp.data.repository.SyncScheduler
+import com.example.fitnessapp.data.sync.ActivitySyncEngine
+import com.example.fitnessapp.data.sync.ActivitySyncScheduler
 import com.example.fitnessapp.domain.repository.ActivityRepository
 import com.example.fitnessapp.domain.repository.AuthRepository
 import com.example.fitnessapp.domain.repository.GoalRepository
@@ -56,6 +68,8 @@ internal interface AppContainer {
     val routineRepository: RoutineRepository
     val routineCompletionStore: RoutineCompletionStore
     val notificationRepository: NotificationRepository
+    val homeWelcomeStore: HomeWelcomeStore
+    val activitySyncEngine: ActivitySyncEngine
     val loginUseCase: LoginUseCase
     val registerUseCase: RegisterUseCase
     val googleLoginUseCase: GoogleLoginUseCase
@@ -109,21 +123,57 @@ internal class DefaultAppContainer(context: Context) : AppContainer {
     private val sessionStore = SessionStore(context.applicationContext)
     override val routineCompletionStore: RoutineCompletionStore =
         RoutineCompletionStore(context.applicationContext)
+    override val homeWelcomeStore: HomeWelcomeStore =
+        HomeWelcomeStore(context.applicationContext)
 
-    override val authRepository: AuthRepository = DefaultAuthRepository(api, sessionStore)
+    private val database: FitnessDatabase = Room.databaseBuilder(
+        context.applicationContext,
+        FitnessDatabase::class.java,
+        "fitness_offline.db",
+    ).build()
 
-    override val goalRepository: GoalRepository = DefaultGoalRepository(api, sessionStore)
+    private val networkMonitor: NetworkMonitor = AndroidNetworkMonitor(context.applicationContext)
 
-    override val activityRepository: ActivityRepository = DefaultActivityRepository(api, sessionStore)
+    private val offlineCache = OfflineCache(database.cachedResponses(), sessionStore, networkMonitor)
 
-    override val routineRepository: RoutineRepository = DefaultRoutineRepository(api, sessionStore)
+    private val pendingActivityQueue = PendingActivityQueue(database.pendingActivityOps())
+
+    private val syncScheduler = SyncScheduler {
+        ActivitySyncScheduler.schedule(context.applicationContext)
+    }
+
+    override val activitySyncEngine: ActivitySyncEngine = ActivitySyncEngine(
+        api = api,
+        sessionStore = sessionStore,
+        queue = pendingActivityQueue,
+        cache = offlineCache,
+    )
+
+    override val authRepository: AuthRepository =
+        DefaultAuthRepository(api, sessionStore, networkMonitor, offlineCache)
+
+    override val goalRepository: GoalRepository =
+        DefaultGoalRepository(api, sessionStore, networkMonitor, offlineCache)
+
+    override val activityRepository: ActivityRepository = DefaultActivityRepository(
+        api,
+        sessionStore,
+        networkMonitor,
+        pendingActivityQueue,
+        syncScheduler,
+        offlineCache,
+    )
+
+    override val routineRepository: RoutineRepository =
+        DefaultRoutineRepository(api, sessionStore, offlineCache)
 
     override val notificationRepository: NotificationRepository =
         DefaultNotificationRepository(
             api,
             sessionStore,
-            com.example.fitnessapp.data.local.NotificationsStore(context.applicationContext),
-            com.example.fitnessapp.data.local.FcmTokenStore(context.applicationContext),
+            NotificationsStore(context.applicationContext),
+            FcmTokenStore(context.applicationContext),
+            offlineCache,
         )
 
     override val loginUseCase: LoginUseCase = LoginUseCase(authRepository)

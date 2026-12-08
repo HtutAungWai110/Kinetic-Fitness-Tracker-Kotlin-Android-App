@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.fitnessapp.domain.model.ActivityIntensity
+import com.example.fitnessapp.data.local.HomeWelcomeStore
 import com.example.fitnessapp.data.local.RoutineCompletionStore
 import com.example.fitnessapp.domain.model.ActivityType
+import com.example.fitnessapp.domain.model.DailyCalorieSummary
 import com.example.fitnessapp.domain.model.GoalDates
 import com.example.fitnessapp.domain.model.NewActivityLog
 import com.example.fitnessapp.domain.model.NewRoutineItem
@@ -36,6 +38,7 @@ internal class HomeViewModel(
     private val deleteActivityUseCase: DeleteActivityUseCase,
     private val routineCompletionStore: RoutineCompletionStore,
     private val notificationRepository: NotificationRepository,
+    private val homeWelcomeStore: HomeWelcomeStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -43,6 +46,7 @@ internal class HomeViewModel(
 
     private var loadJob: Job? = null
     private var cachedWeightKg: Double? = null
+    private var welcomeChecked = false
 
     init {
         viewModelScope.launch {
@@ -73,7 +77,10 @@ internal class HomeViewModel(
             }
 
             when (val outcome = getDailyCaloriesUseCase(date)) {
-                is Outcome.Success -> _uiState.update { it.copy(isLoading = false, summary = outcome.value, completedRoutineLogIds = doneEntries) }
+                is Outcome.Success -> {
+                    _uiState.update { it.copy(isLoading = false, summary = outcome.value, completedRoutineLogIds = doneEntries) }
+                    maybeEmitWelcome(outcome.value)
+                }
                 is Outcome.Failure -> _uiState.update { it.copy(isLoading = false, failure = outcome.failure, completedRoutineLogIds = doneEntries) }
             }
 
@@ -84,8 +91,38 @@ internal class HomeViewModel(
         }
     }
 
-    fun onRoutineClick(item: RoutineItem) {
-        _uiState.update {
+    /**
+     * Builds the once-a-day welcome summary from the sorted goals.
+     *
+     * Checked only on the first successful load of this process; the date is
+     * persisted so relaunching the app the same day stays quiet.
+     */
+    private fun maybeEmitWelcome(summary: DailyCalorieSummary) {
+        if (welcomeChecked) return
+        welcomeChecked = true
+
+        val goal = summary.goals.sortedBy { it.targetCalories }.firstOrNull()?.targetCalories
+        val burned = summary.totalCaloriesBurned
+        val toast = when {
+            goal == null || goal <= 0 -> HomeWelcomeToast.NoGoal
+            burned >= goal -> HomeWelcomeToast.GoalMet
+            else -> HomeWelcomeToast.Remaining(kcalLeft = goal - burned)
+        }
+
+        viewModelScope.launch {
+            val today = GoalDates.today()
+            if (homeWelcomeStore.lastShownDate() == today) return@launch
+            homeWelcomeStore.markShown(today)
+            _uiState.update { it.copy(welcomeToast = toast) }
+        }
+    }
+
+    /** The route has shown the welcome pill; do not show it again. */
+    fun consumeWelcomeToast() {
+        _uiState.update { it.copy(welcomeToast = null) }
+    }
+
+    fun onRoutineClick(item: RoutineItem) {        _uiState.update {
             it.copy(selectedRoutineId = if (it.selectedRoutineId == item.id) null else item.id)
         }
     }
@@ -244,6 +281,7 @@ internal class HomeViewModel(
             deleteActivityUseCase: DeleteActivityUseCase,
             routineCompletionStore: RoutineCompletionStore,
             notificationRepository: NotificationRepository,
+            homeWelcomeStore: HomeWelcomeStore,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
@@ -256,6 +294,7 @@ internal class HomeViewModel(
                     deleteActivityUseCase,
                     routineCompletionStore,
                     notificationRepository,
+                    homeWelcomeStore,
                 ) as T
         }
     }

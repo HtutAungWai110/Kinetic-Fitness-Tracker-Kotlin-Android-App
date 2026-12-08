@@ -1,6 +1,9 @@
 package com.example.fitnessapp.data.repository
 
 import com.example.fitnessapp.data.local.SessionStore
+import com.example.fitnessapp.data.local.offline.OfflineCache
+import com.example.fitnessapp.data.local.offline.runCached
+import com.example.fitnessapp.data.network.NetworkMonitor
 import com.example.fitnessapp.data.remote.ApiResult
 import com.example.fitnessapp.data.remote.api.FitnessApi
 import com.example.fitnessapp.data.remote.dto.CreateGoalRequestDto
@@ -24,18 +27,21 @@ import com.example.fitnessapp.domain.repository.GoalRepository
 internal class DefaultGoalRepository(
     private val api: FitnessApi,
     private val sessionStore: SessionStore,
+    private val networkMonitor: NetworkMonitor,
+    private val cache: OfflineCache,
 ) : GoalRepository {
 
     override suspend fun getGoals(): Outcome<List<CalorieGoal>> {
         val token = sessionStore.currentToken()
             ?: return Outcome.Failure(AuthFailure.Unauthenticated)
 
-        return ApiResult.run(map = { body -> body.goals.mapNotNull { it.toDomain() } }) {
+        return runCached(cache, "goals", map = { body -> body.goals.mapNotNull { it.toDomain() } }) {
             api.getGoals("Bearer $token")
         }
     }
 
     override suspend fun createGoal(goal: NewCalorieGoal): Outcome<CalorieGoal> {
+        if (!networkMonitor.isOnline()) return Outcome.Failure(AuthFailure.Offline)
         val token = sessionStore.currentToken()
             ?: return Outcome.Failure(AuthFailure.Unauthenticated)
 
@@ -61,6 +67,7 @@ internal class DefaultGoalRepository(
     }
 
     override suspend fun updateGoal(id: Long, goal: UpdateCalorieGoal): Outcome<CalorieGoal> {
+        if (!networkMonitor.isOnline()) return Outcome.Failure(AuthFailure.Offline)
         val token = sessionStore.currentToken()
             ?: return Outcome.Failure(AuthFailure.Unauthenticated)
 
@@ -97,7 +104,7 @@ internal class DefaultGoalRepository(
         val token = sessionStore.currentToken()
             ?: return Outcome.Failure(AuthFailure.Unauthenticated)
 
-        return ApiResult.run(
+        return runCached(cache, "analytics/$date",
             map = { body ->
                 body.days.firstOrNull()?.toDomain(date)
                     ?: DailyCalorieSummary(

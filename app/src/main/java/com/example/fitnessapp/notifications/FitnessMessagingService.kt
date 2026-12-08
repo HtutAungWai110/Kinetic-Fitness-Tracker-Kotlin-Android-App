@@ -42,6 +42,7 @@ class FitnessMessagingService : FirebaseMessagingService() {
         val notification = AppNotification(
             id = notificationId,
             type = message.data[TYPE_KEY].orEmpty(),
+            title = title,
             message = body,
             isRead = false,
             createdAt = null,
@@ -53,7 +54,9 @@ class FitnessMessagingService : FirebaseMessagingService() {
         Log.d(TAG, "Received $notificationId (foreground=$inForeground)")
 
         if (inForeground) {
-            IncomingNotificationBus.emit(notification)
+            InAppNotificationBus.emit(
+                InAppNotification(id = notificationId, message = body),
+            )
         } else {
             runCatching { AppNotifier.show(applicationContext, title, body) }
                 .onFailure { Log.w(TAG, "Could not post notification", it) }

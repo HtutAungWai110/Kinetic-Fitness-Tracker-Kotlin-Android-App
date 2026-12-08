@@ -37,6 +37,9 @@ enum class FieldError {
 sealed interface AuthFailure {
     data object Network : AuthFailure
 
+    /** No connection, and the action is not allowed offline (passwords, profile, goals). */
+    data object Offline : AuthFailure
+
     data object Unauthenticated : AuthFailure
 
     data class EmailNotVerified(val message: String?) : AuthFailure

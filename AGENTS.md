@@ -62,7 +62,7 @@ column when a requirement becomes real (not when it is scaffolded).
 | R3 | Extend with additional activity types (higher grades) | Not started |
 | R4 | Detailed statistics/analytics per activity and over time | Not started |
 | R5 | Set fitness goals and monitor progress | Partial — calorie goal rules (daily, weekday, specific date) via `/api/goals`, a redesigned Home with today's burned calories, a progress ring and per-tier goal cards, and a Calorie Goals page that creates, replaces and deletes rules; still missing achievement notifications and historical goal analytics |
-| R6 | Offline logging, then sync when connectivity returns | Not started |
+| R6 | Offline logging, then sync when connectivity returns | Partial — Room stores every GET response (replayed when the network is unreachable, so an offline launch restores the saved user/profile instead of re-authenticating), an ordered Room queue holds activity create/delete requests made offline, and WorkManager drains it on reconnect and invalidates the cache; password reset/change, profile update and goal create/update are refused offline with an offline message; queued activities are not yet shown optimistically in History/analytics |
 | R7 | Notifications: reminders to log activity, progress/achievements | Partial — FCM wired on the app side (`POST_NOTIFICATIONS` prompt, `kinetic_default` channel, `FitnessMessagingService`), push token registered with `/api/devices/push-token` at startup/login/rotation and unregistered on logout, plus an in-app toaster (slide-in from the top right, stacked, auto fade-out, manual close) and a Notifications screen (bell on Home with unread badge; only unread rows are fetched, merged with the local cache and removed locally once the server marks them read). Scheduled reminders are still missing |
 | R8 | Touch-first, visually appealing, seamless navigation | Partial — KINETIC theme (colour, type, shape, spacing) applied; auth screens, Home, Calorie Goals, Profile and Navigation Compose wired, including a three-tab bottom bar; broader touch polish and the rest of the app shell still pending |
 | R9 | **MySQL** database via a **PHP** web service (all user data) | Partial — Laravel 13 API + MySQL live for auth, profile, calorie goals and daily analytics; workout/stats endpoints missing |
@@ -143,10 +143,10 @@ bar opens the new Calorie Goals page (`ui/goals/`, Stitch
 `node_6797417628644698620`), which lists every rule from `GET /api/goals` and
 creates or replaces rules through a bottom sheet (`POST /api/goals`); **Edit** is a
 create-then-delete because the API has no update endpoint, and **Delete** asks for
-confirmation. Still missing: in-app email verification/resend, password reset,
+confirmation. Also implemented since then: password change/forgot/reset screens, FCM notifications with the in-app toaster and Notifications page, and offline support (Room cache of GET responses plus an ordered activity queue replayed by WorkManager). Still missing: in-app email verification/resend,
 Keystore-backed token storage, fully verified Google Console/device setup, goal
-notifications and goal history. Treat R2–R4, R6, R7, R10–R16 as unimplemented;
-R1 and R5 are partial.
+notifications and goal history. Treat R2–R4 and R10–R16 as unimplemented;
+R1, R5, R6 and R7 are partial.
 
 ---
 

@@ -12,6 +12,7 @@ internal data class NotificationDto(
     val id: Long = 0,
     @SerialName("recipient_id") val recipientId: Long = 0,
     val type: String = "",
+    val title: String? = null,
     val message: String = "",
     val data: JsonObject = JsonObject(emptyMap()),
     @SerialName("is_read") val isRead: Boolean = false,

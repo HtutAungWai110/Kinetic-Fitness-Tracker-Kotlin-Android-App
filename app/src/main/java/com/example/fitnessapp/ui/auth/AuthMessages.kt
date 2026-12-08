@@ -40,6 +40,7 @@ internal fun ProfileFieldError.message(): String = when (this) {
 @Composable
 internal fun AuthFailure.bannerMessage(): String = when (this) {
     AuthFailure.Network -> stringResource(R.string.error_network)
+    AuthFailure.Offline -> stringResource(R.string.error_offline)
     AuthFailure.Unauthenticated -> stringResource(R.string.error_session_expired)
     is AuthFailure.EmailNotVerified -> message?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.error_email_not_verified)

@@ -4,6 +4,8 @@ import com.example.fitnessapp.data.local.FcmTokenStore
 import com.example.fitnessapp.data.local.NotificationsStore
 import com.example.fitnessapp.data.local.SessionStore
 import com.example.fitnessapp.data.local.StoredNotification
+import com.example.fitnessapp.data.local.offline.OfflineCache
+import com.example.fitnessapp.data.local.offline.runCached
 import com.example.fitnessapp.data.remote.ApiResult
 import com.example.fitnessapp.data.remote.api.FitnessApi
 import com.example.fitnessapp.data.remote.dto.NotificationDto
@@ -29,6 +31,7 @@ internal class DefaultNotificationRepository(
     private val sessionStore: SessionStore,
     private val store: NotificationsStore,
     private val fcmTokenStore: FcmTokenStore,
+    private val cache: OfflineCache,
 ) : NotificationRepository {
 
     override fun observeNotifications(): Flow<List<AppNotification>> =
@@ -42,7 +45,7 @@ internal class DefaultNotificationRepository(
             ?: return Outcome.Failure(AuthFailure.Unauthenticated)
 
         return when (
-            val outcome = ApiResult.run(map = { it.data }) {
+            val outcome = runCached(cache, "notifications", map = { it.data }) {
                 api.getNotifications(bearerToken = "Bearer $token", unread = 1)
             }
         ) {
@@ -174,6 +177,7 @@ internal fun mergeNotifications(
 private fun NotificationDto.toStored(): StoredNotification = StoredNotification(
     id = id,
     type = type,
+    title = title,
     message = message,
     isRead = isRead,
     createdAt = createdAt,
@@ -182,6 +186,7 @@ private fun NotificationDto.toStored(): StoredNotification = StoredNotification(
 private fun StoredNotification.toDomain(): AppNotification = AppNotification(
     id = id,
     type = type,
+    title = title,
     message = message,
     isRead = isRead,
     createdAt = createdAt,
@@ -190,6 +195,7 @@ private fun StoredNotification.toDomain(): AppNotification = AppNotification(
 private fun AppNotification.toStored(): StoredNotification = StoredNotification(
     id = id,
     type = type,
+    title = title,
     message = message,
     isRead = isRead,
     createdAt = createdAt,

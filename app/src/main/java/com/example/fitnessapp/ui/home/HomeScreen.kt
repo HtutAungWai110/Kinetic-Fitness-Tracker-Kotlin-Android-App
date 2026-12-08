@@ -40,7 +40,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -78,6 +79,9 @@ import com.example.fitnessapp.ui.components.KineticNotificationButton
 import com.example.fitnessapp.ui.components.KineticPrimaryButton
 import com.example.fitnessapp.ui.components.KineticTab
 import com.example.fitnessapp.ui.theme.FitnessAppTheme
+import com.example.fitnessapp.notifications.InAppNotification
+import com.example.fitnessapp.notifications.InAppNotificationAction
+import com.example.fitnessapp.notifications.InAppNotificationBus
 import com.example.fitnessapp.notifications.NotificationPermissionPrompt
 import com.example.fitnessapp.ui.theme.KineticSpacing
 import com.example.fitnessapp.ui.theme.KineticTypography
@@ -99,6 +103,39 @@ internal fun HomeRoute(
 
     // Ask once, after login, so "allow notifications" has visible context.
     NotificationPermissionPrompt()
+
+    // The daily welcome summary is produced once by the ViewModel; this turns
+    // it into a pill and clears it so a resume does not show it again.
+    val context = LocalContext.current
+    LaunchedEffect(state.welcomeToast) {
+        val toast = state.welcomeToast ?: return@LaunchedEffect
+        val firstName = state.user?.name
+            ?.trim()
+            ?.substringBefore(' ')
+            ?.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.home_default_name)
+        val message = when (toast) {
+            is HomeWelcomeToast.Remaining -> context.getString(
+                R.string.home_welcome_remaining,
+                firstName,
+                toast.kcalLeft,
+            )
+            HomeWelcomeToast.GoalMet -> context.getString(R.string.home_welcome_goal_met)
+            HomeWelcomeToast.NoGoal -> context.getString(R.string.home_welcome_no_goal)
+        }
+        InAppNotificationBus.emit(
+            InAppNotification(
+                id = System.currentTimeMillis(),
+                message = message,
+                action = if (toast is HomeWelcomeToast.NoGoal) {
+                    InAppNotificationAction.OpenCalorieGoals
+                } else {
+                    null
+                },
+            ),
+        )
+        viewModel.consumeWelcomeToast()
+    }
 
     // Reload on every resume: returning from the goal editor must show the new
     // target without a manual refresh.
